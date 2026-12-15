@@ -60,9 +60,9 @@ Singleton {
         if (message.error) {
             root.lastError = message.error.message || message.error.code || "error";
             if (callback)
-                callback(null, root.lastError);
+                callback(null, root.lastError, message.error.code || "");
         } else if (callback) {
-            callback(message.result, "");
+            callback(message.result, "", "");
         }
     }
 

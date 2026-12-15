@@ -17,6 +17,16 @@ FloatingWindow {
     readonly property int contentMax: Tokens.sizes.nexus.maxContentWidth
     readonly property color blobColour: Colours.layer(Colours.colours.surfaceContainerLow, 1)
     property string page: "sensor"
+    readonly property var statusText: {
+        if (AppState.loading && !AppState.live)
+            return I18n.t("Опрос…");
+        if (AppState.asleep)
+            return I18n.t("Сон 2.4G");
+        if (!AppState.live)
+            return I18n.t("Нет связи");
+        const s = AppState.status;
+        return `${s.connection} · ${s.batteryPercent}%`;
+    }
 
     signal quitRequested()
 
@@ -103,38 +113,15 @@ FloatingWindow {
         implicitHeight: closeButton.height + Tokens.padding.extraSmall
     }
 
-    Item {
+    CsButton {
         id: closeButton
 
         anchors.centerIn: closeBlob
-        implicitWidth: closeIcon.implicitHeight + Tokens.padding.extraSmall
-        implicitHeight: implicitWidth
-        scale: closeLayer.pressed ? 0.8 : 1
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
-                easing: Tokens.anim.standard
-            }
-        }
-
-        CsStateLayer {
-            id: closeLayer
-
-            anchors.fill: parent
-            color: closeLayer.containsMouse ? Colours.colours.error : Colours.colours.onSurfaceVariant
-            stateOpacity: 0
-            onClicked: win.hideWindow()
-        }
-
-        CsIcon {
-            id: closeIcon
-
-            anchors.centerIn: parent
-            text: "close"
-            fill: 0
-            color: closeLayer.containsMouse ? Colours.colours.error : Colours.colours.onSurfaceVariant
-        }
+        flat: true
+        icon: "close"
+        iconFill: 0
+        implicitWidth: implicitHeight
+        onClicked: win.hideWindow()
     }
 
     ColumnLayout {
@@ -157,7 +144,7 @@ FloatingWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: win.page === "sensor" ? "Сенсор" : win.page === "response" ? "Отклик" : "Кнопки и память"
+                    text: win.page === "sensor" ? I18n.t("Сенсор") : win.page === "response" ? I18n.t("Отклик") : I18n.t("Кнопки и память")
                     color: Colours.colours.onSurface
                     font: Tokens.font.title.large
                     elide: Text.ElideRight
@@ -165,9 +152,9 @@ FloatingWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: win.page === "sensor" ? "Чувствительность, опрос и обработка движения PAW3950"
-                          : win.page === "response" ? "Клик, питание и световой индикатор"
-                          : "Назначение кнопок, паспорт устройства и резервные копии"
+                    text: win.page === "sensor" ? I18n.t("Чувствительность, опрос и обработка движения PAW3950")
+                          : win.page === "response" ? I18n.t("Клик, питание и световой индикатор")
+                          : I18n.t("Назначение кнопок, паспорт устройства и резервные копии")
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.body.small
                     elide: Text.ElideRight
@@ -175,13 +162,13 @@ FloatingWindow {
             }
 
             Rectangle {
-                implicitWidth: pill.implicitWidth + Tokens.padding.medium * 2
-                implicitHeight: pill.implicitHeight + Tokens.padding.small * 2
+                implicitWidth: pillRow.implicitWidth + Tokens.padding.medium * 2
+                implicitHeight: pillRow.implicitHeight + Tokens.padding.small * 2
                 radius: Tokens.rounding.full
                 color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
 
                 RowLayout {
-                    id: pill
+                    id: pillRow
 
                     anchors.centerIn: parent
                     spacing: Tokens.spacing.extraSmall
@@ -191,18 +178,15 @@ FloatingWindow {
                         implicitWidth: Tokens.padding.extraSmall
                         implicitHeight: implicitWidth
                         radius: Tokens.rounding.full
-                        color: !AppState.live ? Colours.colours.error : (AppState.status.wired ? Colours.colours.primary : Colours.colours.tertiary)
+                        color: AppState.asleep ? Colours.colours.tertiary
+                             : !AppState.live ? Colours.colours.error
+                             : (AppState.status.wired ? Colours.colours.primary : Colours.colours.tertiary)
                     }
 
                     Text {
                         Layout.alignment: Qt.AlignVCenter
-                        text: {
-                            if (!AppState.live)
-                                return AppState.loading ? "Опрос…" : "Нет связи";
-                            const s = AppState.status;
-                            return `${s.connection} · ${s.batteryPercent}%`;
-                        }
-                        color: Colours.colours.onSurfaceVariant
+                        text: win.statusText
+                        color: AppState.asleep || !AppState.live ? Colours.colours.error : Colours.colours.onSurfaceVariant
                         font: Tokens.font.label.medium
                     }
                 }
@@ -227,21 +211,22 @@ FloatingWindow {
                 spacing: Tokens.spacing.medium
 
                 CsIcon {
-                    text: "error"
+                    text: AppState.asleep ? "bedtime" : "error"
                     color: Colours.colours.onErrorContainer
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    text: AppState.error
+                    text: I18n.t(AppState.error)
                     color: Colours.colours.onErrorContainer
                     font: Tokens.font.body.medium
                     wrapMode: Text.Wrap
                 }
 
                 CsButton {
-                    text: "Повторить"
+                    text: I18n.t("Повторить")
                     tonal: true
+                    visible: !AppState.asleep
                     onClicked: AppState.refresh()
                 }
             }
@@ -256,33 +241,60 @@ FloatingWindow {
             sourceComponent: win.page === "sensor" ? sensorPage : win.page === "response" ? responsePage : buttonsPage
         }
 
-        RowLayout {
+        Item {
             Layout.fillWidth: true
-            Layout.maximumWidth: win.contentMax
-            Layout.alignment: Qt.AlignHCenter
-            spacing: Tokens.spacing.medium
+            Layout.preferredHeight: Tokens.padding.extraLarge
 
-            Text {
-                Layout.fillWidth: true
-                text: AppState.notice
-                color: Colours.colours.primary
-                font: Tokens.font.label.medium
-                elide: Text.ElideRight
-            }
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: Tokens.spacing.small
+                visible: AppState.busy || (AppState.loading && !AppState.live)
 
-            CsButton {
-                text: "Сбросить"
-                enabled: AppState.live && AppState.modified && !AppState.busy
-                onClicked: AppState.reset()
-            }
+                CsLoadingIndicator {
+                    implicitSize: Tokens.font.body.medium.pointSize + Tokens.padding.small
+                    color: Colours.colours.primary
+                }
 
-            CsButton {
-                text: AppState.busy ? "Применение…" : "Применить"
-                icon: "save"
-                primary: true
-                enabled: AppState.live && AppState.modified && !AppState.busy
-                onClicked: AppState.apply()
+                Text {
+                    text: I18n.t("Синхронизация…")
+                    color: Colours.colours.onSurfaceVariant
+                    font: Tokens.font.label.medium
+                }
             }
+        }
+    }
+
+    Rectangle {
+        id: toast
+
+        readonly property bool shown: AppState.toastText !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Tokens.padding.extraLarge
+        width: Math.min(parent.width - Tokens.padding.extraLarge * 2, toastText.implicitWidth + Tokens.padding.large * 2)
+        implicitHeight: toastText.implicitHeight + Tokens.padding.medium * 2
+        radius: Tokens.rounding.medium
+        color: AppState.toastError ? Colours.layer(Colours.colours.errorContainer, 1) : Colours.layer(Colours.colours.inverseSurface, 1)
+        visible: opacity > 0
+        opacity: shown ? 1 : 0
+        z: 200
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.anim.durations.normal
+                easing: Tokens.anim.standard
+            }
+        }
+
+        Text {
+            id: toastText
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, toast.width - Tokens.padding.large * 2)
+            text: I18n.t(AppState.toastText)
+            color: AppState.toastError ? Colours.colours.onErrorContainer : Colours.colours.inverseOnSurface
+            font: Tokens.font.body.medium
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
         }
     }
 

@@ -639,6 +639,7 @@ QJsonObject snapshotToJson(const Snapshot &s)
 {
     QJsonObject o;
     o[QStringLiteral("hidrawPath")] = s.hidrawPath;
+    o[QStringLiteral("factoryAvailable")] = QFileInfo::exists(factoryBackupPath());
     o[QStringLiteral("usbPid")] = s.usbPid;
     o[QStringLiteral("cid")] = s.cid;
     o[QStringLiteral("mid")] = s.mid;

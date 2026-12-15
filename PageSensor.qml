@@ -12,7 +12,7 @@ PageScroll {
     readonly property var draft: AppState.draft
     readonly property bool live: AppState.live
     readonly property bool ready: root.live && root.draft.reportRate !== undefined
-
+    property int colorStage: -1
     readonly property var rateOptions: [
         { value: "125", text: "125" },
         { value: "250", text: "250" },
@@ -22,31 +22,32 @@ PageScroll {
         { value: "4000", text: "4K" },
         { value: "8000", text: "8K" }
     ]
-
     readonly property var lodOptions: [
-        { value: "3", text: "0.7 мм" },
-        { value: "1", text: "1.0 мм" },
-        { value: "2", text: "2.0 мм" }
+        { value: "3", text: "0.7 " + I18n.t("мм") },
+        { value: "1", text: "1.0 " + I18n.t("мм") },
+        { value: "2", text: "2.0 " + I18n.t("мм") }
     ]
-
     readonly property var stageOptions: [
-        { value: "1", text: "1" },
-        { value: "2", text: "2" },
-        { value: "3", text: "3" },
-        { value: "4", text: "4" },
-        { value: "5", text: "5" },
-        { value: "6", text: "6" }
+        { value: "1", text: "1" }, { value: "2", text: "2" }, { value: "3", text: "3" },
+        { value: "4", text: "4" }, { value: "5", text: "5" }, { value: "6", text: "6" }
     ]
+    readonly property var dpiPresets: [400, 800, 1000, 1200, 1600, 2400, 3200, 6400]
 
     SectionHeader {
         first: true
-        text: "Канал опроса и высота отрыва"
+        text: I18n.t("Канал опроса и высота отрыва")
     }
 
     SettingRow {
         first: true
-        label: "Частота опроса (Polling Rate)"
-        description: root.ready ? `${root.draft.reportRate} Гц · интервал ${(1000 / root.draft.reportRate).toFixed(3)} мс` : "Нет данных"
+        label: I18n.t("Частота опроса (Polling Rate)")
+        description: {
+            if (!root.ready)
+                return I18n.t("Нет данных");
+            const rate = root.draft.reportRate;
+            const base = rate + I18n.t(" Гц") + I18n.t(" · интервал ") + (1000 / rate).toFixed(3) + I18n.t(" мс");
+            return base + " · " + (rate <= 1000 ? I18n.t("оптимальная автономность") : I18n.t("режим Ultra (повышенный расход заряда)"));
+        }
 
         CsSegmentedButtons {
             enabled: root.ready
@@ -58,8 +59,8 @@ PageScroll {
 
     SettingRow {
         last: true
-        label: "Высота отрыва (LOD)"
-        description: "Дистанция прекращения трекинга при подъёме мыши над ковром"
+        label: I18n.t("Высота отрыва (LOD)")
+        description: I18n.t("Дистанция прекращения трекинга при подъёме мыши над ковром")
 
         CsSegmentedButtons {
             enabled: root.ready
@@ -69,14 +70,16 @@ PageScroll {
         }
     }
 
+    SectionFooter { section: "sensor" }
+
     SectionHeader {
-        text: "Ступени чувствительности (DPI)"
+        text: I18n.t("Ступени чувствительности (DPI)")
     }
 
     SettingRow {
         first: true
-        label: "Число ступеней"
-        description: "Диапазон PAW3950: 50–30000 DPI с точным шагом 50 DPI"
+        label: I18n.t("Число ступеней")
+        description: I18n.t("Диапазон PAW3950: 50–30000 DPI с точным шагом 50 DPI")
 
         CsSegmentedButtons {
             enabled: root.ready
@@ -96,51 +99,37 @@ PageScroll {
     Repeater {
         model: root.ready ? root.draft.maxDpiStages : 0
 
-        delegate: SliderRow {
+        delegate: DpiStageRow {
             id: stageRow
 
             required property int index
 
-            readonly property bool active: root.draft.currentDpiStage === stageRow.index
-            readonly property int dpi: (root.draft.dpiStages || [])[stageRow.index] || 1000
-
+            readonly property int stageCount: root.ready ? root.draft.maxDpiStages : 0
+            dpi: (root.draft.dpiStages || [])[stageRow.index] || 1000
+            colourValue: (root.draft.dpiColors || [])[stageRow.index] || 0xFFFFFF
+            active: root.draft.currentDpiStage === stageRow.index
             first: stageRow.index === 0
-            label: `Ступень ${stageRow.index + 1}${stageRow.active ? " · активна" : ""}`
-            description: `Цвет индикатора #${((root.draft.dpiColors || [])[stageRow.index] || 0).toString(16).padStart(6, "0").toUpperCase()}`
-            valueText: `${stageRow.dpi} DPI`
-            stops: [50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 30000]
-            value: stageRow.dpi
-            integerStops: true
-            onMoved: value => AppState.updateArray("dpiStages", stageRow.index, ((Math.round(value / 50) * 50)))
+            last: stageRow.index === stageRow.stageCount - 1
+            onDpiCommitted: value => AppState.updateArray("dpiStages", stageRow.index, value)
+            onActivateRequested: AppState.update("currentDpiStage", stageRow.index)
+            onColorRequested: root.colorStage = stageRow.index
         }
     }
 
     SettingRow {
-        label: "Активная ступень DPI"
-        description: root.ready ? `Сейчас ${(root.draft.dpiStages || [])[root.draft.currentDpiStage] || 0} DPI` : "Нет данных"
+        label: I18n.t("Пресеты DPI")
+        description: I18n.t("Быстрая подстановка в активную ступень")
 
-        CsSegmentedButtons {
-            enabled: root.ready
-            options: root.ready ? Array.from({ length: root.draft.maxDpiStages }, (_, i) => ({ value: String(i), text: String(i + 1) })) : []
-            value: root.ready ? String(root.draft.currentDpiStage) : ""
-            onSelected: v => AppState.update("currentDpiStage", Number(v))
-        }
-    }
-
-    SettingRow {
-        label: "Пресеты DPI"
-        description: "Быстрая подстановка в активную ступень"
-
-        RowLayout {
+        Flow {
             spacing: Tokens.spacing.extraSmall
 
             Repeater {
-                model: [800, 1600, 3200, 6400]
+                model: root.dpiPresets
 
                 delegate: CsButton {
                     required property int modelData
                     text: String(modelData)
-                    flat: true
+                    tonal: root.ready && (root.draft.dpiStages || [])[root.draft.currentDpiStage] === modelData
                     enabled: root.ready
                     onClicked: AppState.updateArray("dpiStages", root.draft.currentDpiStage, modelData)
                 }
@@ -148,14 +137,16 @@ PageScroll {
         }
     }
 
+    SectionFooter { section: "dpi" }
+
     SectionHeader {
-        text: "Обработка движения сенсора"
+        text: I18n.t("Обработка движения сенсора")
     }
 
     SettingRow {
         first: true
         label: "Motion Sync"
-        description: "Синхронизация выдачи кадров PAW3950 с тактами опроса"
+        description: I18n.t("Синхронизация выдачи кадров PAW3950 с тактами опроса")
 
         CsSwitch {
             enabled: root.ready
@@ -165,8 +156,8 @@ PageScroll {
     }
 
     SettingRow {
-        label: "Сглаживание углов (Angle Snapping)"
-        description: "Выпрямление близких к осевым горизонтальных и вертикальных движений"
+        label: I18n.t("Сглаживание углов (Angle Snapping)")
+        description: I18n.t("Выпрямление близких к осевым горизонтальных и вертикальных движений")
 
         CsSwitch {
             enabled: root.ready
@@ -177,13 +168,28 @@ PageScroll {
 
     SettingRow {
         last: true
-        label: "Подавление ряби (Ripple Control)"
-        description: "Фильтрация микрошума на экстремально высоких значениях DPI"
+        label: I18n.t("Подавление ряби (Ripple Control)")
+        description: I18n.t("Фильтрация микрошума на экстремально высоких значениях DPI")
 
         CsSwitch {
             enabled: root.ready
             checked: root.ready ? root.draft.ripple === true : false
             onToggled: value => AppState.update("ripple", value)
         }
+    }
+
+    SectionFooter { section: "tracking" }
+
+    CsColorDialog {
+        id: colorDialog
+        anchors.fill: parent
+        open: root.colorStage >= 0
+        colour: root.colorStage >= 0 ? ((root.draft.dpiColors || [])[root.colorStage] || 0xFFFFFF) : 0xFFFFFF
+        onPicked: value => {
+            if (root.colorStage >= 0)
+                AppState.updateArray("dpiColors", root.colorStage, value);
+            root.colorStage = -1;
+        }
+        onClosed: root.colorStage = -1
     }
 }

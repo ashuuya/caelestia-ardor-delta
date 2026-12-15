@@ -3,6 +3,9 @@ module caelestia.ardor.delta
 singleton AppState 1.0 AppState.qml
 singleton Colours 1.0 Colours.qml
 singleton DaemonClient 1.0 DaemonClient.qml
+singleton I18n 1.0 I18n.qml
+CsDialog 1.0 CsDialog.qml
+CsLoadingIndicator 1.0 CsLoadingIndicator.qml
 CsButton 1.0 CsButton.qml
 CsComboBox 1.0 CsComboBox.qml
 CsFadeMask 1.0 CsFadeMask.qml
@@ -13,6 +16,9 @@ CsSlider 1.0 CsSlider.qml
 CsStateLayer 1.0 CsStateLayer.qml
 CsSwitch 1.0 CsSwitch.qml
 CsTextField 1.0 CsTextField.qml
+CsColorDialog 1.0 CsColorDialog.qml
+DpiStageRow 1.0 DpiStageRow.qml
+SectionFooter 1.0 SectionFooter.qml
 MainWindow 1.0 MainWindow.qml
 PageButtons 1.0 PageButtons.qml
 PageResponse 1.0 PageResponse.qml

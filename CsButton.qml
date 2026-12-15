@@ -27,6 +27,15 @@ Rectangle {
     readonly property bool hovered: stateLayer.containsMouse
     signal clicked()
 
+    activeFocusOnTab: root.visible && root.enabled
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (root.enabled)
+                root.clicked();
+            event.accepted = true;
+        }
+    }
+
     readonly property bool iconOnly: root.text === "" && root.icon !== ""
     readonly property color contentColor: root.foreground.a > 0 ? root.foreground : root.primary ? root.palette.colours.onPrimary : root.danger ? root.palette.colours.onError : root.tonal ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurface
 
@@ -50,6 +59,8 @@ Rectangle {
         return root.palette.layer(root.palette.colours.surfaceContainerHigh, 0);
     }
     opacity: root.enabled ? 1 : 0.4
+    border.width: root.activeFocus ? 2 : 0
+    border.color: root.palette.colours.primary
 
     Behavior on radius {
         NumberAnimation {

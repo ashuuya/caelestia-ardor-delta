@@ -21,11 +21,30 @@ Row {
     // [{ value, text, icon }]
     property var options: []
     property string value: ""
+    property int focusIndex: Math.max(0, root.options.findIndex(o => o.value === root.value))
 
     signal selected(string value)
 
     height: Tokens.padding.extraLarge + Tokens.padding.largeIncreased
     spacing: root.gap
+    opacity: enabled ? 1 : 0.4
+    activeFocusOnTab: root.visible && root.enabled
+
+    Keys.onPressed: event => {
+        const n = root.options.length;
+        if (n === 0)
+            return;
+        if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
+            root.focusIndex = (root.focusIndex - 1 + n) % n;
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
+            root.focusIndex = (root.focusIndex + 1) % n;
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            root.selected(root.options[root.focusIndex].value);
+            event.accepted = true;
+        }
+    }
 
     Repeater {
         model: root.options
@@ -54,6 +73,8 @@ Row {
             bottomLeftRadius: segment.first ? segment.outer : segment.corner
             bottomRightRadius: segment.last ? segment.outer : segment.corner
             color: !root.ready ? "transparent" : segment.current ? root.palette.colours.secondaryContainer : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
+            border.width: root.activeFocus && root.focusIndex === segment.index ? 2 : 0
+            border.color: root.palette.colours.primary
 
             Behavior on corner {
                 NumberAnimation {
@@ -79,7 +100,11 @@ Row {
                 bottomLeftRadius: segment.bottomLeftRadius
                 bottomRightRadius: segment.bottomRightRadius
                 color: segment.content
-                onClicked: root.selected(segment.modelData.value)
+                onClicked: {
+                    root.focusIndex = segment.index;
+                    root.forceActiveFocus();
+                    root.selected(segment.modelData.value);
+                }
             }
 
             RowLayout {

@@ -21,6 +21,7 @@ Rectangle {
     property color notch: root.palette.ready ? root.palette.layer(root.palette.colours.surfaceContainerLow, 1) : "transparent"
     signal accepted()
     signal edited()
+    signal editingFinished()
 
     implicitHeight: Tokens.padding.extraLarge * 2
     implicitWidth: Tokens.font.body.medium.pointSize * 24
@@ -63,6 +64,7 @@ Rectangle {
         clip: true
         onAccepted: root.accepted()
         onTextEdited: root.edited()
+        onEditingFinished: root.editingFinished()
     }
 
     Rectangle {

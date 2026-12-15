@@ -1,0 +1,677 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// StatusNotifierItem + DBusMenu tray agent. Polls the mouse, exposes quick
+// actions and sends low/critical battery notifications.
+
+#include "Protocol.h"
+
+#include <QCoreApplication>
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusMetaType>
+#include <QDBusPendingCall>
+#include <QDBusVariant>
+#include <QDBusVirtualObject>
+#include <QDBusServiceWatcher>
+#include <QFileInfo>
+#include <QFileSystemWatcher>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMap>
+#include <QProcess>
+#include <QTimer>
+#include <functional>
+
+namespace {
+
+struct TrayIconPixmap {
+    int width = 0;
+    int height = 0;
+    QByteArray bytes;
+};
+using TrayPixmapList = QList<TrayIconPixmap>;
+
+struct TrayToolTip {
+    QString iconName;
+    TrayPixmapList pixmaps;
+    QString title;
+    QString body;
+};
+
+QDBusArgument &operator<<(QDBusArgument &a, const TrayIconPixmap &p)
+{
+    a.beginStructure();
+    a << p.width << p.height << p.bytes;
+    a.endStructure();
+    return a;
+}
+const QDBusArgument &operator>>(const QDBusArgument &a, TrayIconPixmap &p)
+{
+    a.beginStructure();
+    a >> p.width >> p.height >> p.bytes;
+    a.endStructure();
+    return a;
+}
+QDBusArgument &operator<<(QDBusArgument &a, const TrayToolTip &t)
+{
+    a.beginStructure();
+    a << t.iconName << t.pixmaps << t.title << t.body;
+    a.endStructure();
+    return a;
+}
+const QDBusArgument &operator>>(const QDBusArgument &a, TrayToolTip &t)
+{
+    a.beginStructure();
+    a >> t.iconName >> t.pixmaps >> t.title >> t.body;
+    a.endStructure();
+    return a;
+}
+
+struct MenuNode {
+    int id = 0;
+    QString label;
+    bool enabled = true;
+    QString type; // empty, "separator"
+    QString toggleType; // "radio", "check"
+    bool checked = false;
+    QString action;
+    int actionValue = 0;
+    QList<int> children;
+};
+
+QString settingsFile()
+{
+    QString base = qEnvironmentVariable("XDG_CONFIG_HOME");
+    if (base.isEmpty())
+        base = qEnvironmentVariable("HOME", QStringLiteral("/tmp")) + QStringLiteral("/.config");
+    return base + QStringLiteral("/ardor-delta/settings.json");
+}
+
+bool englishLanguage()
+{
+    QFile f(settingsFile());
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QJsonDocument d = QJsonDocument::fromJson(f.readAll());
+    return d.object().value(QStringLiteral("language")).toString() == QStringLiteral("en");
+}
+
+QString trRu(bool en, const char *text)
+{
+    if (!en)
+        return QString::fromUtf8(text);
+    static const QMap<QString, QString> enMap = {
+        {QStringLiteral("Статус"), QStringLiteral("Status")},
+        {QStringLiteral("Открыть Ardor Delta"), QStringLiteral("Open Ardor Delta")},
+        {QStringLiteral("Обновить статус"), QStringLiteral("Refresh status")},
+        {QStringLiteral("Ступень DPI"), QStringLiteral("DPI stage")},
+        {QStringLiteral("Частота опроса"), QStringLiteral("Polling rate")},
+        {QStringLiteral("Пиковый режим"), QStringLiteral("Peak mode")},
+        {QStringLiteral("Фиксация 20 000 FPS (Turbo Scan)"), QStringLiteral("Fix at 20,000 FPS (Turbo Scan)")},
+        {QStringLiteral("Световой индикатор"), QStringLiteral("DPI stage LED")},
+        {QStringLiteral("Выкл"), QStringLiteral("Off")},
+        {QStringLiteral("Постоянно"), QStringLiteral("Steady")},
+        {QStringLiteral("Дыхание"), QStringLiteral("Breathing")},
+        {QStringLiteral("Яркость"), QStringLiteral("Brightness")},
+        {QStringLiteral("Скорость"), QStringLiteral("Speed")},
+        {QStringLiteral("Завершить агент трея"), QStringLiteral("Quit tray agent")},
+        {QStringLiteral("Мышь в режиме сна"), QStringLiteral("Mouse is asleep")},
+        {QStringLiteral("Слегка сдвиньте мышь и повторите обновление."), QStringLiteral("Move the mouse slightly and retry.")},
+        {QStringLiteral("Критический заряд мыши"), QStringLiteral("Critical mouse battery")},
+        {QStringLiteral("Низкий заряд мыши"), QStringLiteral("Low mouse battery")},
+        {QStringLiteral("Подключите кабель USB-C."), QStringLiteral("Connect the USB-C cable.")},
+        {QStringLiteral("Сон 2.4G"), QStringLiteral("Asleep 2.4G")},
+        {QStringLiteral("Нет связи"), QStringLiteral("Disconnected")}
+    };
+    const QString key = QString::fromUtf8(text);
+    return enMap.value(key, key);
+}
+
+QString connectionText(const Snapshot &s)
+{
+    switch (s.deviceType) {
+    case 0: return QStringLiteral("2.4 ГГц (1K)");
+    case 1: return QStringLiteral("2.4 ГГц (4K)");
+    case 2: return QStringLiteral("USB-C кабель (1K)");
+    case 3: return QStringLiteral("USB-C кабель (8K)");
+    case 4: return QStringLiteral("2.4 ГГц (2K)");
+    case 5: return QStringLiteral("2.4 ГГц (8K)");
+    default: return QStringLiteral("2.4 ГГц");
+    }
+}
+
+class TrayAgent : public QDBusVirtualObject {
+public:
+    TrayAgent(QObject *parent, int intervalSec, bool en)
+        : QDBusVirtualObject(parent), m_interval(intervalSec), m_en(en) { }
+
+    bool m_en;
+
+    int pollInterval() const { return m_interval; }
+
+    QDBusConnection *bus() const { return m_bus; }
+
+    void start(QDBusConnection *bus)
+    {
+        m_bus = bus;
+        rebuild();
+        QObject::connect(&m_poll, &QTimer::timeout, this, [this]() { poll(false); });
+        m_poll.start(m_interval * 1000);
+        QTimer::singleShot(50, this, [this]() { poll(false); });
+        m_settingsTimer.setInterval(2500);
+        QObject::connect(&m_settingsTimer, &QTimer::timeout, this, [this]() {
+            const bool en = englishLanguage();
+            if (en != m_en) {
+                m_en = en;
+                rebuild();
+            }
+        });
+        m_settingsTimer.start();
+    }
+
+    QString introspect(const QString &path) const override
+    {
+        if (path.startsWith(QStringLiteral("/MenuBar")))
+            return QStringLiteral("<node><interface name=\"com.canonical.dbusmenu\">"
+                "<property name=\"Version\" type=\"u\" access=\"read\"/>"
+                "<property name=\"TextDirection\" type=\"s\" access=\"read\"/>"
+                "<property name=\"Status\" type=\"s\" access=\"read\"/>"
+                "<property name=\"IconThemePath\" type=\"as\" access=\"read\"/>"
+                "<method name=\"GetLayout\"><arg type=\"i\" direction=\"in\"/><arg type=\"i\" direction=\"in\"/><arg type=\"as\" direction=\"in\"/><arg type=\"u\" direction=\"out\"/><arg type=\"(ia{sv}av)\" direction=\"out\"/></method>"
+                "<method name=\"GetGroupProperties\"><arg type=\"ai\" direction=\"in\"/><arg type=\"as\" direction=\"in\"/><arg type=\"a(ia{sv})\" direction=\"out\"/></method>"
+                "<method name=\"GetProperty\"><arg type=\"i\" direction=\"in\"/><arg type=\"s\" direction=\"in\"/><arg type=\"v\" direction=\"out\"/></method>"
+                "<method name=\"Event\"><arg type=\"i\" direction=\"in\"/><arg type=\"s\" direction=\"in\"/><arg type=\"v\" direction=\"in\"/><arg type=\"u\" direction=\"in\"/></method>"
+                "<method name=\"EventGroup\"><arg type=\"a(isvu)\" direction=\"in\"/><arg type=\"ai\" direction=\"out\"/></method>"
+                "<method name=\"AboutToShow\"><arg type=\"i\" direction=\"in\"/><arg type=\"b\" direction=\"out\"/></method>"
+                "<method name=\"AboutToShowGroup\"><arg type=\"ai\" direction=\"in\"/><arg type=\"ai\" direction=\"out\"/><arg type=\"ai\" direction=\"out\"/></method>"
+                "<signal name=\"ItemsPropertiesUpdated\"><arg type=\"a(ia{sv})\"/><arg type=\"a(ias)\"/></signal>"
+                "<signal name=\"LayoutUpdated\"><arg type=\"u\"/><arg type=\"i\"/></signal>"
+                "<signal name=\"ItemActivationRequested\"><arg type=\"i\"/><arg type=\"u\"/></signal>"
+                "</interface></node>");
+        return QStringLiteral("<node><interface name=\"org.kde.StatusNotifierItem\">"
+            "<property name=\"Category\" type=\"s\" access=\"read\"/>"
+            "<property name=\"Id\" type=\"s\" access=\"read\"/>"
+            "<property name=\"Title\" type=\"s\" access=\"read\"/>"
+            "<property name=\"Status\" type=\"s\" access=\"read\"/>"
+            "<property name=\"WindowId\" type=\"i\" access=\"read\"/>"
+            "<property name=\"IconName\" type=\"s\" access=\"read\"/>"
+            "<property name=\"IconThemePath\" type=\"s\" access=\"read\"/>"
+            "<property name=\"IconPixmap\" type=\"a(iiay)\" access=\"read\"/>"
+            "<property name=\"AttentionIconName\" type=\"s\" access=\"read\"/>"
+            "<property name=\"AttentionIconPixmap\" type=\"a(iiay)\" access=\"read\"/>"
+            "<property name=\"OverlayIconName\" type=\"s\" access=\"read\"/>"
+            "<property name=\"OverlayIconPixmap\" type=\"a(iiay)\" access=\"read\"/>"
+            "<property name=\"ToolTip\" type=\"(sa(iiay)ss)\" access=\"read\"/>"
+            "<property name=\"ItemIsMenu\" type=\"b\" access=\"read\"/>"
+            "<property name=\"Menu\" type=\"o\" access=\"read\"/>"
+            "<method name=\"ContextMenu\"><arg type=\"i\" direction=\"in\"/><arg type=\"i\" direction=\"in\"/></method>"
+            "<method name=\"Activate\"><arg type=\"i\" direction=\"in\"/><arg type=\"i\" direction=\"in\"/></method>"
+            "<method name=\"SecondaryActivate\"><arg type=\"i\" direction=\"in\"/><arg type=\"i\" direction=\"in\"/></method>"
+            "<method name=\"Scroll\"><arg type=\"i\" direction=\"in\"/><arg type=\"s\" direction=\"in\"/></method>"
+            "<signal name=\"NewTitle\"/><signal name=\"NewIcon\"/><signal name=\"NewToolTip\"/><signal name=\"NewStatus\"><arg type=\"s\"/></signal>"
+            "</interface></node>");
+    }
+
+    bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override
+    {
+        const QString iface = message.interface();
+        const QString member = message.member();
+        if (message.path().startsWith(QStringLiteral("/MenuBar"))) {
+            if (iface == QStringLiteral("org.freedesktop.DBus.Properties")) {
+                if (member == QStringLiteral("Get"))
+                    return sendProperty(message, connection, menuProperty(message.arguments().at(1).toString()));
+                if (member == QStringLiteral("GetAll")) {
+                    QVariantMap all;
+                    for (const QString &k : {QStringLiteral("Version"), QStringLiteral("TextDirection"), QStringLiteral("Status"), QStringLiteral("IconThemePath")})
+                        all[k] = menuProperty(k);
+                    return connection.send(message.createReply(QVariant::fromValue(all)));
+                }
+            }
+            if (iface == QStringLiteral("com.canonical.dbusmenu")) {
+                if (member == QStringLiteral("GetLayout")) {
+                    const int parent = message.arguments().value(0).toInt();
+                    const int depth = message.arguments().value(1).toInt();
+                    const QDBusArgument entry = layoutEntry(parent, depth);
+                    return connection.send(message.createReply(QVariantList{QVariant::fromValue(static_cast<uint>(3)), QVariant::fromValue(entry)}));
+                }
+                if (member == QStringLiteral("GetGroupProperties")) {
+                    QDBusArgument arr;
+                    arr.beginArray(QDBusArgument::ArrayType);
+                    for (int id : message.arguments().value(0).value<QList<int>>()) {
+                        if (!m_nodes.contains(id))
+                            continue;
+                        arr.beginStructure();
+                        arr << id << propertiesFor(id);
+                        arr.endStructure();
+                    }
+                    arr.endArray();
+                    return connection.send(message.createReply(QVariantList{QVariant::fromValue(arr)}));
+                }
+                if (member == QStringLiteral("GetProperty")) {
+                    const int id = message.arguments().value(0).toInt();
+                    const QString name = message.arguments().value(1).toString();
+                    return connection.send(message.createReply(QVariant::fromValue(QDBusVariant(propertyFor(id, name)))));
+                }
+                if (member == QStringLiteral("Event")) {
+                    const int id = message.arguments().value(0).toInt();
+                    const QString event = message.arguments().value(1).toString();
+                    if (event == QStringLiteral("clicked") && m_nodes.contains(id)) {
+                        const MenuNode n = m_nodes.value(id);
+                        if (!n.action.isEmpty())
+                            QTimer::singleShot(0, this, [this, n]() { perform(n.action, n.actionValue); });
+                    }
+                    connection.send(message.createReply());
+                    return true;
+                }
+                if (member == QStringLiteral("EventGroup") || member == QStringLiteral("AboutToShowGroup")) {
+                    QDBusArgument answers;
+                    answers.beginArray(QDBusArgument::ArrayType);
+                    answers.endArray();
+                    if (member == QStringLiteral("EventGroup"))
+                        return connection.send(message.createReply(QVariantList{QVariant::fromValue(answers)}));
+                    QDBusArgument b;
+                    b.beginArray(QDBusArgument::ArrayType);
+                    b.endArray();
+                    return connection.send(message.createReply(QVariantList{QVariant::fromValue(answers), QVariant::fromValue(answers)}));
+                }
+                if (member == QStringLiteral("AboutToShow"))
+                    return connection.send(message.createReply(QVariantList{false}));
+            }
+            return true;
+        }
+        if (iface == QStringLiteral("org.freedesktop.DBus.Properties")) {
+            if (member == QStringLiteral("Get"))
+                return sendProperty(message, connection, itemProperty(message.arguments().at(1).toString()));
+            if (member == QStringLiteral("GetAll")) {
+                QVariantMap all;
+                for (const QString &k : {QStringLiteral("Category"), QStringLiteral("Id"), QStringLiteral("Title"), QStringLiteral("Status"), QStringLiteral("WindowId"),
+                                         QStringLiteral("IconName"), QStringLiteral("IconThemePath"), QStringLiteral("IconPixmap"), QStringLiteral("AttentionIconName"),
+                                         QStringLiteral("AttentionIconPixmap"), QStringLiteral("OverlayIconName"), QStringLiteral("OverlayIconPixmap"), QStringLiteral("ToolTip"),
+                                         QStringLiteral("ItemIsMenu"), QStringLiteral("Menu")})
+                    all[k] = itemProperty(k);
+                return connection.send(message.createReply(QVariant::fromValue(all)));
+            }
+        }
+        if (iface == QStringLiteral("org.kde.StatusNotifierItem")) {
+            if (member == QStringLiteral("Activate")) {
+                connection.send(message.createReply());
+                QTimer::singleShot(0, this, [this]() { openGui(); });
+                return true;
+            }
+            if (member == QStringLiteral("SecondaryActivate") || member == QStringLiteral("ContextMenu") || member == QStringLiteral("Scroll")) {
+                connection.send(message.createReply());
+                if (member == QStringLiteral("SecondaryActivate"))
+                    QTimer::singleShot(0, this, [this]() { poll(true); });
+                return true;
+            }
+        }
+        return true;
+    }
+
+private:
+    QDBusConnection *m_bus = nullptr;
+    int m_interval = 300;
+    QTimer m_poll;
+    QTimer m_settingsTimer;
+    Snapshot m_snap;
+    bool m_haveSnap = false;
+    bool m_asleep = false;
+    bool m_connected = false;
+    bool m_busy = false;
+    bool m_warned20 = false;
+    bool m_warned10 = false;
+    QMap<int, MenuNode> m_nodes;
+    int m_nextId = 1;
+
+    static bool sendProperty(const QDBusMessage &msg, const QDBusConnection &conn, const QVariant &value)
+    {
+        return conn.send(msg.createReply(QVariant::fromValue(QDBusVariant(value))));
+    }
+
+    QVariant menuProperty(const QString &name) const
+    {
+        if (name == QStringLiteral("Version"))
+            return QVariant::fromValue(static_cast<uint>(3));
+        if (name == QStringLiteral("TextDirection"))
+            return QStringLiteral("ltr");
+        if (name == QStringLiteral("Status"))
+            return QStringLiteral("normal");
+        if (name == QStringLiteral("IconThemePath"))
+            return QStringList{};
+        return QVariant();
+    }
+
+    QVariant itemProperty(const QString &name) const
+    {
+        if (name == QStringLiteral("Category"))
+            return QStringLiteral("ApplicationStatus");
+        if (name == QStringLiteral("Id"))
+            return QStringLiteral("ardor-delta");
+        if (name == QStringLiteral("Title"))
+            return QStringLiteral("Ardor Delta");
+        if (name == QStringLiteral("Status"))
+            return m_connected ? QStringLiteral("Active") : QStringLiteral("Passive");
+        if (name == QStringLiteral("WindowId"))
+            return 0;
+        if (name == QStringLiteral("IconName"))
+            return QStringLiteral("caelestia-ardor-delta");
+        if (name == QStringLiteral("IconThemePath"))
+            return QString();
+        if (name == QStringLiteral("AttentionIconName") || name == QStringLiteral("OverlayIconName"))
+            return QString();
+        if (name == QStringLiteral("IconPixmap") || name == QStringLiteral("AttentionIconPixmap") || name == QStringLiteral("OverlayIconPixmap"))
+            return QVariant::fromValue(TrayPixmapList{});
+        if (name == QStringLiteral("ToolTip"))
+            return QVariant::fromValue(TrayToolTip{QStringLiteral("caelestia-ardor-delta"), {}, QStringLiteral("Ardor Delta"), tooltipBody()});
+        if (name == QStringLiteral("ItemIsMenu"))
+            return false;
+        if (name == QStringLiteral("Menu"))
+            return QDBusObjectPath(QStringLiteral("/MenuBar"));
+        return QVariant();
+    }
+
+    QString tooltipBody() const
+    {
+        if (!m_connected && !m_asleep)
+            return trRu(m_en, "Нет связи");
+        if (m_asleep)
+            return trRu(m_en, "Сон 2.4G");
+        const int dpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
+        return QStringLiteral("%1% · %2 DPI · %3 ").arg(m_snap.batteryPercent).arg(dpi).arg(m_snap.reportRate)
+            + trRu(m_en, "Гц") + QStringLiteral(" · ") + m_snap.firmware;
+    }
+
+    QString labelRu(const QString &ru) const
+    {
+        if (ru == QStringLiteral("Гц"))
+            return m_en ? QStringLiteral("Hz") : ru;
+        return trRu(m_en, ru.toUtf8().constData());
+    }
+
+    QVariantMap propertiesFor(int id) const
+    {
+        QVariantMap props;
+        if (!m_nodes.contains(id))
+            return props;
+        const MenuNode n = m_nodes.value(id);
+        if (id == 0) {
+            props[QStringLiteral("children-display")] = QStringLiteral("submenu");
+            return props;
+        }
+        if (n.type == QStringLiteral("separator")) {
+            props[QStringLiteral("type")] = QStringLiteral("separator");
+            return props;
+        }
+        props[QStringLiteral("label")] = QString(n.label).replace(QLatin1Char('_'), QStringLiteral("__"));
+        if (!n.enabled)
+            props[QStringLiteral("enabled")] = false;
+        if (!n.children.isEmpty())
+            props[QStringLiteral("children-display")] = QStringLiteral("submenu");
+        if (!n.toggleType.isEmpty()) {
+            props[QStringLiteral("toggle-type")] = n.toggleType;
+            props[QStringLiteral("toggle-state")] = n.checked ? 1 : 0;
+        }
+        return props;
+    }
+
+    QVariant propertyFor(int id, const QString &name) const
+    {
+        const QVariantMap props = propertiesFor(id);
+        if (props.contains(name))
+            return props.value(name);
+        if (name == QStringLiteral("enabled"))
+            return true;
+        if (name == QStringLiteral("visible"))
+            return true;
+        return QVariant();
+    }
+
+    QDBusArgument layoutEntry(int id, int depth) const
+    {
+        QDBusArgument out;
+        out.beginStructure();
+        out << id << propertiesFor(id);
+        QVariantList kids;
+        if (depth != 0) {
+            for (int cid : m_nodes.value(id).children) {
+                const QDBusArgument child = layoutEntry(cid, depth < 0 ? -1 : depth - 1);
+                kids << QVariant::fromValue(child);
+            }
+        }
+        out << kids;
+        out.endStructure();
+        return out;
+    }
+
+    int addNode(const MenuNode &node)
+    {
+        MenuNode n = node;
+        n.id = m_nextId++;
+        m_nodes[n.id] = n;
+        return n.id;
+    }
+
+    int addChild(int parent, const MenuNode &node)
+    {
+        const int id = addNode(node);
+        m_nodes[parent].children.append(id);
+        return id;
+    }
+
+    void rebuild()
+    {
+        m_nodes.clear();
+        m_nextId = 1;
+        m_nodes[0] = MenuNode{0, {}, true, {}, {}, false, {}, 0, {}};
+        QString status;
+        if (m_asleep)
+            status = QStringLiteral("Статус: ") + labelRu(QStringLiteral("Сон 2.4G"));
+        else if (!m_connected)
+            status = QStringLiteral("Статус: ") + labelRu(QStringLiteral("Нет связи"));
+        else {
+            const int dpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
+            status = QStringLiteral("Статус: %1% · %2 · %3 DPI").arg(m_snap.batteryPercent).arg(connectionText(m_snap)).arg(dpi);
+        }
+        addChild(0, MenuNode{0, status, false, {}, {}, false, {}, 0, {}});
+        addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
+        addChild(0, MenuNode{0, labelRu(QStringLiteral("Открыть Ardor Delta")), true, {}, {}, false, QStringLiteral("open_gui"), 0, {}});
+        addChild(0, MenuNode{0, labelRu(QStringLiteral("Обновить статус")), !m_busy, {}, {}, false, QStringLiteral("refresh"), 0, {}});
+        addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
+
+        const bool ready = m_connected && !m_asleep && !m_busy;
+        const int dpiMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Ступень DPI")), ready, {}, {}, false, {}, 0, {}});
+        for (int i = 0; i < m_snap.maxDpiStages; ++i) {
+            const int dpi = m_snap.dpiStages.value(i, 0);
+            addChild(dpiMenu, MenuNode{0, QStringLiteral("%1 DPI").arg(dpi), true, {}, QStringLiteral("radio"), m_snap.currentDpiStage == i, QStringLiteral("stage"), i, {}});
+        }
+        const int rateMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Частота опроса")), ready, {}, {}, false, {}, 0, {}});
+        for (int rate : {125, 250, 500, 1000, 2000, 4000, 8000}) {
+            const QString label = rate >= 1000 ? QStringLiteral("%1K").arg(rate / 1000) : QString::number(rate);
+            addChild(rateMenu, MenuNode{0, label + QStringLiteral(" ") + labelRu(QStringLiteral("Гц")), true, {}, QStringLiteral("radio"), m_snap.reportRate == rate, QStringLiteral("rate"), rate, {}});
+        }
+        const int perfMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Пиковый режим")), ready, {}, {}, false, {}, 0, {}});
+        addChild(perfMenu, MenuNode{0, labelRu(QStringLiteral("Пиковый режим")), true, {}, QStringLiteral("check"), m_snap.perfState, QStringLiteral("perf"), 1, {}});
+        addChild(perfMenu, MenuNode{0, labelRu(QStringLiteral("Фиксация 20 000 FPS (Turbo Scan)")), true, {}, QStringLiteral("check"), m_snap.turbo20k, QStringLiteral("turbo"), 1, {}});
+
+        const int ledMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Световой индикатор")), ready, {}, {}, false, {}, 0, {}});
+        addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Выкл")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 0, QStringLiteral("light_mode"), 0, {}});
+        addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Постоянно")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 1, QStringLiteral("light_mode"), 1, {}});
+        addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Дыхание")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 2, QStringLiteral("light_mode"), 2, {}});
+        const int brightMenu = addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Яркость")), m_snap.lightMode == 1, {}, {}, false, {}, 0, {}});
+        for (int i = 1; i <= 5; ++i)
+            addChild(brightMenu, MenuNode{0, QString::number(i), true, {}, QStringLiteral("radio"), m_snap.lightBrightness == i, QStringLiteral("light_bright"), i, {}});
+        const int speedMenu = addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Скорость")), m_snap.lightMode == 2, {}, {}, false, {}, 0, {}});
+        for (int i = 1; i <= 5; ++i)
+            addChild(speedMenu, MenuNode{0, QString::number(i), true, {}, QStringLiteral("radio"), m_snap.lightSpeed == i, QStringLiteral("light_speed"), i, {}});
+
+        addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
+        addChild(0, MenuNode{0, labelRu(QStringLiteral("Завершить агент трея")), true, {}, {}, false, QStringLiteral("quit"), 0, {}});
+
+        if (m_bus) {
+            emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewTitle"), {});
+            emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewIcon"), {});
+            emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewToolTip"), {});
+            emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewStatus"), {m_connected ? QStringLiteral("Active") : QStringLiteral("Passive")});
+            emitSignal(QStringLiteral("/MenuBar"), QStringLiteral("com.canonical.dbusmenu"), QStringLiteral("LayoutUpdated"), {static_cast<uint>(0), -1});
+        }
+    }
+
+    void emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args)
+    {
+        if (!m_bus)
+            return;
+        QDBusMessage sig = QDBusMessage::createSignal(path, iface, name);
+        sig.setArguments(args);
+        m_bus->send(sig);
+    }
+
+    void poll(bool manual)
+    {
+        if (m_busy)
+            return;
+        m_busy = true;
+        Snapshot snap;
+        const DeviceError e = readSnapshot(snap);
+        m_busy = false;
+        if (e.ok()) {
+            m_snap = snap;
+            m_haveSnap = true;
+            m_connected = true;
+            m_asleep = false;
+            evaluateBattery();
+        } else {
+            m_connected = false;
+            m_asleep = e.code == QStringLiteral("asleep");
+            if (manual)
+                notify(labelRu(QStringLiteral("Мышь в режиме сна")), labelRu(QStringLiteral("Слегка сдвиньте мышь и повторите обновление.")), false);
+        }
+        rebuild();
+    }
+
+    void evaluateBattery()
+    {
+        const int pct = m_snap.batteryPercent;
+        if (m_snap.batteryCharging || m_snap.batteryMv <= 3000 || !m_snap.batteryPercent) {
+            if (m_snap.batteryCharging)
+                m_warned10 = m_warned20 = false;
+            return;
+        }
+        if (pct >= 28)
+            m_warned20 = false;
+        if (pct >= 18)
+            m_warned10 = false;
+        if (pct <= 10 && !m_warned10) {
+            m_warned10 = m_warned20 = true;
+            notify(labelRu(QStringLiteral("Критический заряд мыши")) + QStringLiteral(" (%1%)").arg(pct),
+                   QStringLiteral("%1 %2 · %3% (%4 ").arg(m_snap.batteryMv).arg(labelRu(QStringLiteral("мВ"))).arg(pct).arg(m_snap.reportRate) + labelRu(QStringLiteral("Гц")) + QStringLiteral("). ") + labelRu(QStringLiteral("Подключите кабель USB-C.")), true);
+        } else if (pct > 10 && pct <= 20 && !m_warned20) {
+            m_warned20 = true;
+            notify(labelRu(QStringLiteral("Низкий заряд мыши")) + QStringLiteral(" (%1%)").arg(pct),
+                   QStringLiteral("%1% · %2 ").arg(pct).arg(m_snap.batteryMv) + labelRu(QStringLiteral("мВ")), false);
+        }
+    }
+
+    void notify(const QString &summary, const QString &body, bool critical)
+    {
+        if (!m_bus)
+            return;
+        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+                                                           QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
+        QVariantMap hints;
+        hints[QStringLiteral("urgency")] = critical ? 2 : 1;
+        call << QStringLiteral("Ardor Delta") << static_cast<uint>(0) << QStringLiteral("caelestia-ardor-delta") << summary << body << QStringList{} << hints << -1;
+        m_bus->asyncCall(call);
+    }
+
+    void openGui()
+    {
+        QProcess::startDetached(QStringLiteral("caelestia-ardor-delta"), {});
+    }
+
+    void perform(const QString &action, int value)
+    {
+        if (action == QStringLiteral("open_gui")) {
+            openGui();
+            return;
+        }
+        if (action == QStringLiteral("quit")) {
+            QCoreApplication::quit();
+            return;
+        }
+        if (action == QStringLiteral("refresh")) {
+            poll(true);
+            return;
+        }
+        if (!m_connected || m_asleep) {
+            poll(true);
+            return;
+        }
+        Config cfg = configFromSnapshot(m_snap);
+        if (action == QStringLiteral("stage")) {
+            cfg.currentDpiStage = qBound(0, value, cfg.maxDpiStages - 1);
+        } else if (action == QStringLiteral("rate")) {
+            cfg.reportRate = value;
+        } else if (action == QStringLiteral("perf")) {
+            cfg.perfState = !cfg.perfState;
+        } else if (action == QStringLiteral("turbo")) {
+            cfg.turbo20k = !cfg.turbo20k;
+        } else if (action == QStringLiteral("light_mode")) {
+            cfg.lightMode = value;
+        } else if (action == QStringLiteral("light_bright")) {
+            cfg.lightBrightness = value;
+        } else if (action == QStringLiteral("light_speed")) {
+            cfg.lightSpeed = value;
+        } else {
+            return;
+        }
+        Snapshot out;
+        int writes = 0;
+        const DeviceError e = applyConfig(cfg, out, writes);
+        if (e.ok()) {
+            m_snap = out;
+            m_connected = true;
+        }
+        rebuild();
+    }
+};
+
+} // namespace
+
+int runTray(QCoreApplication &app, const QStringList &args)
+{
+    int interval = 300;
+    for (int i = 0; i < args.size(); ++i) {
+        if (args.at(i) == QStringLiteral("--interval") && i + 1 < args.size())
+            interval = qMax(5, args.at(i + 1).toInt());
+        else if (args.at(i).startsWith(QStringLiteral("--interval=")))
+            interval = qMax(5, args.at(i).section(QLatin1Char('='), 1).toInt());
+    }
+    qDBusRegisterMetaType<TrayIconPixmap>();
+    qDBusRegisterMetaType<TrayPixmapList>();
+    qDBusRegisterMetaType<TrayToolTip>();
+
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        fprintf(stderr, "caelestia-ardor-deltactl: нет сессионного D-Bus\n");
+        return 1;
+    }
+    TrayAgent agent(&app, interval, englishLanguage());
+    if (!bus.registerVirtualObject(QStringLiteral("/StatusNotifierItem"), &agent, QDBusConnection::SingleNode) ||
+        !bus.registerVirtualObject(QStringLiteral("/MenuBar"), &agent, QDBusConnection::SingleNode)) {
+        fprintf(stderr, "caelestia-ardor-deltactl: не удалось экспортировать трей в D-Bus\n");
+        return 1;
+    }
+    agent.start(&bus);
+
+    auto registerItem = [&bus]() {
+        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.kde.StatusNotifierWatcher"), QStringLiteral("/StatusNotifierWatcher"),
+                                                           QStringLiteral("org.kde.StatusNotifierWatcher"), QStringLiteral("RegisterStatusNotifierItem"));
+        call << bus.baseService();
+        bus.asyncCall(call);
+    };
+    registerItem();
+    QDBusServiceWatcher watcher(QStringLiteral("org.kde.StatusNotifierWatcher"), bus, QDBusServiceWatcher::WatchForRegistration);
+    QObject::connect(&watcher, &QDBusServiceWatcher::serviceRegistered, &app, [registerItem]() { registerItem(); });
+    return app.exec();
+}

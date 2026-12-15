@@ -7,11 +7,14 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QProcessEnvironment>
+#include <QSaveFile>
+#include <unistd.h>
 #include <csignal>
 #include <unistd.h>
 
@@ -25,6 +28,34 @@ QString socketPath()
     const QString dir = runtime + QStringLiteral("/caelestia-ardor-delta");
     QDir().mkpath(dir);
     return dir + QStringLiteral("/daemon.sock");
+}
+
+QString settingsPath()
+{
+    QString base = QProcessEnvironment::systemEnvironment().value(QStringLiteral("XDG_CONFIG_HOME"));
+    if (base.isEmpty())
+        base = QProcessEnvironment::systemEnvironment().value(QStringLiteral("HOME"), QStringLiteral("/tmp")) + QStringLiteral("/.config");
+    const QString dir = base + QStringLiteral("/ardor-delta");
+    QDir().mkpath(dir);
+    return dir + QStringLiteral("/settings.json");
+}
+
+QJsonObject loadSettings()
+{
+    QFile f(settingsPath());
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QJsonDocument d = QJsonDocument::fromJson(f.readAll());
+    return d.isObject() ? d.object() : QJsonObject();
+}
+
+bool saveSettings(const QJsonObject &settings)
+{
+    QSaveFile f(settingsPath());
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    f.write(QJsonDocument(settings).toJson(QJsonDocument::Indented));
+    return f.commit();
 }
 
 QJsonObject errorObj(const DeviceError &e)
@@ -108,6 +139,20 @@ QJsonObject dispatch(const QJsonObject &req)
             QJsonObject r = snapshotToJson(out);
             r[QStringLiteral("writes")] = writes;
             resp[QStringLiteral("result")] = r;
+        }
+    } else if (method == QStringLiteral("settings")) {
+        resp[QStringLiteral("result")] = loadSettings();
+    } else if (method == QStringLiteral("setting")) {
+        QJsonObject settings = loadSettings();
+        const QString key = params.value(QStringLiteral("key")).toString();
+        if (key.isEmpty()) {
+            resp[QStringLiteral("error")] = errorObj({QStringLiteral("invalid"), QStringLiteral("Пустой ключ настройки")});
+        } else {
+            settings[key] = params.value(QStringLiteral("value"));
+            if (!saveSettings(settings))
+                resp[QStringLiteral("error")] = errorObj({QStringLiteral("io"), QStringLiteral("Не удалось сохранить настройки")});
+            else
+                resp[QStringLiteral("result")] = QJsonObject{{QStringLiteral("saved"), true}};
         }
     } else {
         DeviceError e{QStringLiteral("unknown_method"), QStringLiteral("Неизвестный метод: %1").arg(method)};

@@ -26,8 +26,9 @@ Rectangle {
     signal moved(real value)
 
     Layout.fillWidth: true
-    implicitHeight: layout.implicitHeight + Tokens.padding.medium * 2
-    color: Colours.layer(Colours.colours.surfaceContainerLow, 1)
+    opacity: root.enabled ? 1 : 0.45
+    implicitHeight: layout.implicitHeight + Tokens.padding.large + Tokens.padding.medium
+    color: Colours.colours.surfaceContainer
     topLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
     topRightRadius: root.topLeftRadius
     bottomLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
@@ -63,9 +64,9 @@ Rectangle {
         id: layout
 
         anchors.fill: parent
-        anchors.leftMargin: Tokens.padding.large
-        anchors.rightMargin: Tokens.padding.large
-        anchors.topMargin: Tokens.padding.medium
+        anchors.leftMargin: Tokens.padding.largeIncreased
+        anchors.rightMargin: Tokens.padding.largeIncreased
+        anchors.topMargin: Tokens.padding.large
         anchors.bottomMargin: Tokens.padding.medium
         spacing: Tokens.spacing.medium
 
@@ -77,7 +78,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.label
                 color: Colours.colours.onSurface
-                font: Tokens.font.body.medium
+                font: Tokens.font.body.small
                 elide: Text.ElideRight
             }
 

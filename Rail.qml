@@ -14,9 +14,9 @@ Item {
     signal selected(string id)
 
     readonly property var navItems: [
-        { id: "sensor", icon: "mouse", label: "Сенсор", description: "DPI, опрос, LOD, трекинг" },
-        { id: "response", icon: "speed", label: "Отклик", description: "Клик, сон, индикатор DPI" },
-        { id: "buttons", icon: "sports_esports", label: "Кнопки и память", description: "Назначения и бэкапы" }
+        { id: "sensor", icon: "mouse", label: I18n.t("Сенсор"), description: I18n.t("DPI, опрос, LOD, трекинг") },
+        { id: "response", icon: "speed", label: I18n.t("Отклик"), description: I18n.t("Клик, сон, индикатор DPI") },
+        { id: "buttons", icon: "sports_esports", label: I18n.t("Кнопки и память"), description: I18n.t("Назначения и бэкапы") }
     ]
 
     RowLayout {
@@ -85,7 +85,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: AppState.live ? AppState.status.connection : (AppState.loading ? "Опрос…" : "Нет связи")
+                text: AppState.asleep ? I18n.t("Сон 2.4G") : AppState.live ? AppState.status.connection : (AppState.loading ? I18n.t("Опрос…") : I18n.t("Нет связи"))
                 color: AppState.live ? Colours.colours.onSurface : Colours.colours.error
                 font: Tokens.font.label.medium
                 elide: Text.ElideRight
@@ -103,7 +103,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 visible: AppState.live
-                text: AppState.live ? `${AppState.status.batteryPercent}% · ${AppState.status.batteryMv} мВ · ${AppState.status.batteryCharging ? "заряжается" : "разрядка"}` : ""
+                text: AppState.live ? `${AppState.status.batteryPercent}% · ${AppState.status.batteryMv} ` + I18n.t("мВ · ") + I18n.t(AppState.status.batteryCharging ? "заряжается" : "разрядка") : ""
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.label.small
                 elide: Text.ElideRight
@@ -239,7 +239,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        text: "Обновить"
+        text: I18n.t("Обновить")
         icon: "refresh"
         flat: true
         enabled: !AppState.busy

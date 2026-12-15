@@ -55,6 +55,31 @@ Item {
     implicitHeight: root.trackHeight
     width: implicitWidth
     height: implicitHeight
+    opacity: enabled ? 1 : 0.4
+    activeFocusOnTab: root.visible && root.enabled
+
+    Keys.onPressed: event => {
+        const n = root.stops.length;
+        if (!root.enabled || n < 2)
+            return;
+        const cur = root.fractionOf(root.shownValue);
+        const idx = Math.round(cur * (n - 1));
+        let next = -1;
+        if (event.key === Qt.Key_Left || event.key === Qt.Key_Down)
+            next = Math.max(0, idx - 1);
+        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Up)
+            next = Math.min(n - 1, idx + 1);
+        else if (event.key === Qt.Key_Home)
+            next = 0;
+        else if (event.key === Qt.Key_End)
+            next = n - 1;
+        if (next >= 0) {
+            const v = root.valueAt(next / (n - 1));
+            root.shownValue = v;
+            root.moved(v);
+            event.accepted = true;
+        }
+    }
 
     onValueChanged: root.shownValue = root.value
     Component.onCompleted: Qt.callLater(() => root.animate = true)
@@ -200,6 +225,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         preventStealing: true
         onPressed: (mouse) => {
+            root.forceActiveFocus();
             root.shownValue = root.valueAt(root.fractionAt(mouse.x));
             root.moved(root.shownValue);
         }

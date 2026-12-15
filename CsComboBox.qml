@@ -20,6 +20,18 @@ Item {
 
     implicitWidth: buttons.implicitWidth
     implicitHeight: expandBtn.implicitHeight
+    opacity: enabled ? 1 : 0.4
+    activeFocusOnTab: root.visible && root.enabled
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
+            menu.expanded = true;
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Escape) {
+            menu.expanded = false;
+            event.accepted = true;
+        }
+    }
 
     Row {
         id: buttons
@@ -37,6 +49,8 @@ Item {
             topRightRadius: Tokens.rounding.medium / 2
             bottomRightRadius: Tokens.rounding.medium / 2
             color: root.enabled ? Colours.colours.secondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.1)
+            border.width: root.activeFocus ? 2 : 0
+            border.color: Colours.colours.primary
 
             CsStateLayer {
                 id: stateLayer
@@ -47,7 +61,10 @@ Item {
                 bottomRightRadius: leftButton.bottomRightRadius
                 enabled: root.enabled
                 color: Colours.colours.onSecondaryContainer
-                onClicked: menu.expanded = !menu.expanded
+                onClicked: {
+                    root.forceActiveFocus();
+                    menu.expanded = !menu.expanded;
+                }
             }
 
             RowLayout {

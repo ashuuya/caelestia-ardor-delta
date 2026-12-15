@@ -18,6 +18,8 @@
 #include <QThread>
 #include <unistd.h>
 
+int runTray(QCoreApplication &app, const QStringList &args);
+
 namespace {
 
 QString socketPath()
@@ -61,7 +63,7 @@ bool exchange(const QJsonObject &req, QJsonObject &result, QString &errorCode, Q
     sock.write(QJsonDocument(req).toJson(QJsonDocument::Compact) + '\n');
     sock.flush();
     while (!sock.canReadLine()) {
-        if (!sock.waitForReadyRead(5000)) {
+        if (!sock.waitForReadyRead(12000)) {
             errorCode = QStringLiteral("timeout");
             errorMessage = QStringLiteral("Демон не ответил");
             return false;
@@ -138,6 +140,8 @@ int main(int argc, char **argv)
         return 0;
     }
     const QString cmd = args.takeFirst();
+    if (cmd == QStringLiteral("tray"))
+        return runTray(app, args);
     QJsonObject params, result;
     if (cmd == QStringLiteral("status")) {
         if (call(QStringLiteral("status"), params, result) != 0)

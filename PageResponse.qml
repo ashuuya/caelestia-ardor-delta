@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Response page: click debounce, sensor mode, peak mode, sleep and DPI LED.
+// Controls that the hardware ignores in the current mode are disabled, as in
+// the original app.
 
 import QtQuick
 import QtQuick.Layouts
@@ -11,46 +13,42 @@ PageScroll {
 
     readonly property var draft: AppState.draft
     readonly property bool ready: AppState.live && root.draft.reportRate !== undefined
+    readonly property bool ultraForced: root.ready && (root.draft.reportRate >= 2000 || AppState.status.wired || root.draft.turbo20k)
+    readonly property bool sensorEditable: root.ready && !root.ultraForced
+    readonly property bool perfTimeEnabled: root.ready && root.draft.perfState === true
+    readonly property bool lightSteady: root.ready && root.draft.lightMode === 1
+    readonly property bool lightBreathing: root.ready && root.draft.lightMode === 2
 
     readonly property var sensorOptions: [
         { value: "1", text: "High / HP" },
         { value: "0", text: "Eco / LP" }
     ]
     readonly property var perfTimeOptions: [
-        { value: "1", text: "10с" },
-        { value: "3", text: "30с" },
-        { value: "6", text: "1м" },
-        { value: "12", text: "2м" },
-        { value: "30", text: "5м" },
-        { value: "60", text: "10м" },
-        { value: "90", text: "15м" }
+        { value: "1", text: "10с" }, { value: "3", text: "30с" }, { value: "6", text: I18n.t("1м") },
+        { value: "12", text: I18n.t("2м") }, { value: "30", text: I18n.t("5м") }, { value: "60", text: I18n.t("10м") },
+        { value: "90", text: I18n.t("15м") }
     ]
     readonly property var sleepOptions: [
-        { value: "1", text: "10с" },
-        { value: "3", text: "30с" },
-        { value: "6", text: "1м" },
-        { value: "12", text: "2м" },
-        { value: "30", text: "5м" },
-        { value: "60", text: "10м" },
-        { value: "90", text: "15м" },
-        { value: "180", text: "30м" }
+        { value: "1", text: "10с" }, { value: "3", text: "30с" }, { value: "6", text: I18n.t("1м") },
+        { value: "12", text: I18n.t("2м") }, { value: "30", text: I18n.t("5м") }, { value: "60", text: I18n.t("10м") },
+        { value: "90", text: I18n.t("15м") }, { value: "180", text: I18n.t("30м") }
     ]
     readonly property var lightOptions: [
-        { value: "0", text: "Выкл" },
-        { value: "1", text: "Постоянно" },
-        { value: "2", text: "Дыхание" }
+        { value: "0", text: I18n.t("Выкл") },
+        { value: "1", text: I18n.t("Постоянно") },
+        { value: "2", text: I18n.t("Дыхание") }
     ]
 
     SectionHeader {
         first: true
-        text: "Отклик клика и производительность PAW3950"
+        text: I18n.t("Отклик клика и производительность PAW3950")
     }
 
     SliderRow {
         first: true
-        label: "Антидребезг клика (Debounce, мс)"
-        description: "0 мс — минимальная задержка для оптических переключателей"
-        valueText: root.ready ? `${root.draft.debounceMs} мс` : "—"
+        label: I18n.t("Антидребезг клика (Debounce, мс)")
+        description: I18n.t("0 мс — минимальная задержка для оптических переключателей")
+        valueText: root.ready ? `${root.draft.debounceMs} ` + I18n.t("мс") : "—"
         stops: [0, 1, 2, 4, 8, 12, 16, 20]
         value: root.ready ? root.draft.debounceMs : 0
         showStops: true
@@ -58,11 +56,13 @@ PageScroll {
     }
 
     SettingRow {
-        label: "Базовый режим сенсора (до 1000 Гц)"
-        description: "На частотах ≥ 2000 Гц и по кабелю автоматически активируется режим Ultra"
+        label: I18n.t("Базовый режим сенсора (до 1000 Гц)")
+        description: root.ultraForced
+            ? I18n.t("Режим Ultra активен автоматически (≥ 2000 Гц / кабель / Turbo 20K)")
+            : I18n.t("На частотах ≥ 2000 Гц и по кабелю автоматически активируется режим Ultra")
 
         CsSegmentedButtons {
-            enabled: root.ready
+            enabled: root.sensorEditable
             options: root.sensorOptions
             value: root.ready ? String(root.draft.sensorMode) : ""
             onSelected: v => AppState.update("sensorMode", Number(v))
@@ -70,8 +70,8 @@ PageScroll {
     }
 
     SettingRow {
-        label: "Киберспортивный пиковый режим (Highest Performance)"
-        description: "Удерживает максимальную частоту сканирования сенсора без провалов в простое"
+        label: I18n.t("Киберспортивный пиковый режим (Highest Performance)")
+        description: I18n.t("Удерживает максимальную частоту сканирования сенсора без провалов в простое")
 
         CsSwitch {
             enabled: root.ready
@@ -81,11 +81,11 @@ PageScroll {
     }
 
     SettingRow {
-        label: "Время удержания пикового режима"
-        description: "Через сколько бездействия сбрасывать пиковое удержание"
+        label: I18n.t("Время удержания пикового режима")
+        description: root.perfTimeEnabled ? I18n.t("Через сколько бездействия сбрасывать пиковое удержание") : I18n.t("Сначала включите пиковый режим")
 
         CsSegmentedButtons {
-            enabled: root.ready
+            enabled: root.perfTimeEnabled
             options: root.perfTimeOptions
             value: root.ready ? String(root.draft.perfTimeCode) : ""
             onSelected: v => AppState.update("perfTimeCode", Number(v))
@@ -94,8 +94,8 @@ PageScroll {
 
     SettingRow {
         last: true
-        label: "Фиксация 20 000 FPS (Turbo Scan)"
-        description: "Принудительная частота сканирования 20K FPS (заметно ускоряет разряд батареи)"
+        label: I18n.t("Фиксация 20 000 FPS (Turbo Scan)")
+        description: I18n.t("Принудительная частота сканирования 20K FPS (заметно ускоряет разряд батареи)")
 
         CsSwitch {
             enabled: root.ready
@@ -104,15 +104,17 @@ PageScroll {
         }
     }
 
+    SectionFooter { section: "response" }
+
     SectionHeader {
-        text: "Энергосбережение"
+        text: I18n.t("Энергосбережение")
     }
 
     SettingRow {
         first: true
         last: true
-        label: "Таймер перехода в глубокий сон"
-        description: "Время неподвижности до отключения радиоканала (пробуждение движением)"
+        label: I18n.t("Таймер перехода в глубокий сон")
+        description: I18n.t("Время неподвижности до отключения радиоканала (пробуждение движением)")
 
         CsSegmentedButtons {
             enabled: root.ready
@@ -122,14 +124,16 @@ PageScroll {
         }
     }
 
+    SectionFooter { section: "power" }
+
     SectionHeader {
-        text: "Световой индикатор ступени DPI"
+        text: I18n.t("Световой индикатор ступени DPI")
     }
 
     SettingRow {
         first: true
-        label: "Режим индикатора"
-        description: "Отключение гасит светодиод, сохраняя выбранные цвета ступеней"
+        label: I18n.t("Режим индикатора")
+        description: I18n.t("Отключение гасит светодиод, сохраняя выбранные цвета ступеней")
 
         CsSegmentedButtons {
             enabled: root.ready
@@ -140,8 +144,9 @@ PageScroll {
     }
 
     SliderRow {
-        label: "Яркость свечения"
-        description: "Действует в режиме «Постоянное свечение» (1–5)"
+        label: I18n.t("Яркость свечения")
+        description: root.lightSteady ? I18n.t("Действует в режиме «Постоянное свечение» (1–5)") : I18n.t("Доступно только в режиме «Постоянное свечение»")
+        enabled: root.lightSteady
         valueText: root.ready ? `${root.draft.lightBrightness}/5` : "—"
         stops: [1, 2, 3, 4, 5]
         value: root.ready ? root.draft.lightBrightness : 1
@@ -151,12 +156,15 @@ PageScroll {
 
     SliderRow {
         last: true
-        label: "Скорость эффекта дыхания"
-        description: "Действует в режиме «Дыхание» (1–5)"
+        label: I18n.t("Скорость эффекта дыхания")
+        description: root.lightBreathing ? I18n.t("Действует в режиме «Дыхание» (1–5)") : I18n.t("Доступно только в режиме «Дыхание»")
+        enabled: root.lightBreathing
         valueText: root.ready ? `${root.draft.lightSpeed}/5` : "—"
         stops: [1, 2, 3, 4, 5]
         value: root.ready ? root.draft.lightSpeed : 1
         showStops: true
         onMoved: value => AppState.update("lightSpeed", Math.round(value))
     }
+
+    SectionFooter { section: "led" }
 }

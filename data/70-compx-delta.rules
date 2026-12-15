@@ -1,0 +1,4 @@
+# Ardor Delta (CompX 8K, 3554:f517/f515/f5f6): allow the logged-in user to talk to the vendor hidraw node.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f517", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f515", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="f5f6", MODE="0660", TAG+="uaccess"

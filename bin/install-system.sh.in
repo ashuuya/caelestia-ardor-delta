@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Installs the hidraw udev rule (needs sudo) and enables the tray user service.
+set -eu
+SHARE="@CMAKE_INSTALL_PREFIX@/share/caelestia-ardor-delta"
+UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+mkdir -p "$UNIT_DIR"
+cp "$SHARE/caelestia-ardor-delta-tray.service" "$UNIT_DIR/caelestia-ardor-delta-tray.service"
+systemctl --user daemon-reload
+systemctl --user enable --now caelestia-ardor-delta-tray.service
+if [ "$(id -u)" -eq 0 ]; then
+    cp "$SHARE/70-compx-delta.rules" /etc/udev/rules.d/70-compx-delta.rules
+    udevadm control --reload-rules
+    udevadm trigger --subsystem-match=hidraw
+else
+    sudo cp "$SHARE/70-compx-delta.rules" /etc/udev/rules.d/70-compx-delta.rules
+    sudo udevadm control --reload-rules
+    sudo udevadm trigger --subsystem-match=hidraw
+fi

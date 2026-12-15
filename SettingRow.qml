@@ -19,7 +19,7 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Math.max(text.implicitHeight, slot.implicitHeight) + Tokens.padding.medium * 2
-    color: Colours.layer(Colours.colours.surfaceContainerLow, 1)
+    color: Colours.colours.surfaceContainer
     topLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
     topRightRadius: root.topLeftRadius
     bottomLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
@@ -56,8 +56,8 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Tokens.padding.large
-        anchors.rightMargin: Tokens.padding.large
+        anchors.leftMargin: Tokens.padding.largeIncreased
+        anchors.rightMargin: Tokens.padding.largeIncreased
         anchors.topMargin: Tokens.padding.medium
         anchors.bottomMargin: Tokens.padding.medium
         spacing: Tokens.spacing.medium
@@ -72,7 +72,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.label
                 color: Colours.colours.onSurface
-                font: Tokens.font.body.medium
+                font: Tokens.font.body.small
                 elide: Text.ElideRight
             }
 
