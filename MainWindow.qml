@@ -161,11 +161,15 @@ FloatingWindow {
                 }
             }
 
-            Rectangle {
+            Item {
                 implicitWidth: pillRow.implicitWidth + Tokens.padding.medium * 2
                 implicitHeight: pillRow.implicitHeight + Tokens.padding.small * 2
-                radius: Tokens.rounding.full
-                color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Tokens.rounding.full
+                    color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
+                }
 
                 RowLayout {
                     id: pillRow
@@ -188,6 +192,49 @@ FloatingWindow {
                         text: win.statusText
                         color: AppState.asleep || !AppState.live ? Colours.colours.error : Colours.colours.onSurfaceVariant
                         font: Tokens.font.label.medium
+                    }
+                }
+
+                MouseArea {
+                    id: pillHover
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                Rectangle {
+                    visible: pillHover.containsMouse && AppState.live
+                    z: 50
+                    anchors.right: parent.right
+                    anchors.top: parent.bottom
+                    anchors.topMargin: Tokens.spacing.small
+                    implicitWidth: details.implicitWidth + Tokens.padding.medium * 2
+                    implicitHeight: details.implicitHeight + Tokens.padding.medium * 2
+                    radius: Tokens.rounding.medium
+                    color: Colours.layer(Colours.colours.surfaceContainerHigh, 2)
+                    border.width: 1
+                    border.color: Colours.colours.outlineVariant
+
+                    Text {
+                        id: details
+
+                        anchors.centerIn: parent
+                        text: {
+                            const s = AppState.status;
+                            if (!AppState.live || !s.hidrawPath)
+                                return "";
+                            const active = (s.dpiStages || [])[s.currentDpiStage || 0] || 0;
+                            return [
+                                `${s.batteryPercent}% · ${s.batteryMv} ${I18n.t("мВ")}${s.batteryCharging ? " · " + I18n.t("зарядка") : ""}`,
+                                `${s.connection} · ${s.reportRate} ${I18n.t("Гц")} · ${active} DPI`,
+                                `${I18n.t("Прошивка")} ${s.firmware}`,
+                                `${s.hidrawPath.split("/").pop()} · PID ${s.usbPid}`
+                            ].join("\n");
+                        }
+                        color: Colours.colours.onSurface
+                        font: Tokens.font.label.small
+                        lineHeight: 1.2
                     }
                 }
             }
