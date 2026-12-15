@@ -61,6 +61,11 @@ FloatingWindow {
     }
 
     Shortcut {
+        sequences: ["Ctrl+R"]
+        onActivated: AppState.refresh()
+    }
+
+    Shortcut {
         sequences: ["Ctrl+S"]
         onActivated: AppState.apply()
     }
