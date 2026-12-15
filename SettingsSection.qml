@@ -8,7 +8,6 @@ import QtQuick.Layouts
 import Caelestia.Config
 
 ColumnLayout {
-    default property alias content: data
     Layout.fillWidth: true
     Layout.alignment: Qt.AlignTop
     spacing: Tokens.spacing.extraSmall / 2
