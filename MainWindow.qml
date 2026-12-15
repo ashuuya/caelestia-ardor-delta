@@ -160,6 +160,7 @@ FloatingWindow {
             Layout.fillWidth: true
             Layout.rightMargin: closeBlob.implicitWidth + Tokens.padding.small
             spacing: Tokens.spacing.medium
+            z: 20
 
             ColumnLayout {
                 Layout.fillWidth: true
