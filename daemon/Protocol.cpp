@@ -589,6 +589,8 @@ DeviceError computeWrites(const Snapshot &base, const Config &t, QVector<Write> 
     return {};
 }
 
+void readBattery(int fd, const QByteArray &bat, Snapshot &snap);
+
 DeviceError fillSnapshot(Session &s, const QByteArray &ee, const QByteArray &hs, Snapshot &snap)
 {
     DeviceError err = parseEeprom(ee, snap);
@@ -599,6 +601,10 @@ DeviceError fillSnapshot(Session &s, const QByteArray &ee, const QByteArray &hs,
     snap.cid = static_cast<quint8>(hs[9]);
     snap.mid = static_cast<quint8>(hs[10]);
     snap.deviceType = static_cast<quint8>(hs[11]);
+    if (snap.batteryMv == 0 && snap.batteryPercent == 0) {
+        const QByteArray bat = transfer(s.fd, buildPacket(CMD_BATTERY));
+        readBattery(s.fd, bat, snap);
+    }
     return {};
 }
 
