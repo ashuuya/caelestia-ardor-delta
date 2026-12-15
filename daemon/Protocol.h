@@ -82,3 +82,5 @@ DeviceError readBatteryQuick(int &pct, bool &charging, int &mv, QString &connect
 DeviceError applyConfig(const Config &target, Snapshot &out, int &writesCount);
 DeviceError saveBackup(const QString &customPath, QString &outPath, Snapshot &snap);
 DeviceError restoreBackup(const QString &path, Snapshot &out, int &writesCount);
+void writeTrayIpcSnapshot(const Snapshot &snap);
+bool snapshotFromJson(const QJsonObject &obj, Snapshot &out);

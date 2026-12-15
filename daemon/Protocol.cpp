@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QJsonArray>
 #include <QProcessEnvironment>
 #include <QRandomGenerator>
@@ -677,6 +678,64 @@ QJsonObject snapshotToJson(const Snapshot &s)
     o[QStringLiteral("lightSpeed")] = s.lightSpeed;
     o[QStringLiteral("buttons")] = buttons;
     return o;
+}
+
+
+void writeTrayIpcSnapshot(const Snapshot &snap)
+{
+    QString base = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (base.isEmpty())
+        base = QStringLiteral("/tmp");
+    const QString dir = base + QStringLiteral("/ardor-delta-tray");
+    if (!QDir().mkpath(dir))
+        return;
+    QJsonObject o = snapshotToJson(snap);
+    o[QStringLiteral("ts")] = static_cast<double>(QDateTime::currentMSecsSinceEpoch()) / 1000.0;
+    QSaveFile f(dir + QStringLiteral("/snapshot.json"));
+    if (!f.open(QIODevice::WriteOnly))
+        return;
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    f.write(QJsonDocument(o).toJson(QJsonDocument::Compact));
+    f.commit();
+}
+
+bool snapshotFromJson(const QJsonObject &o, Snapshot &s)
+{
+    if (!o.contains(QStringLiteral("dpiStages")))
+        return false;
+    s = Snapshot{};
+    s.hidrawPath = o.value(QStringLiteral("hidrawPath")).toString();
+    s.usbPid = o.value(QStringLiteral("usbPid")).toInt();
+    s.cid = o.value(QStringLiteral("cid")).toInt();
+    s.mid = o.value(QStringLiteral("mid")).toInt();
+    s.deviceType = o.value(QStringLiteral("deviceType")).toInt();
+    s.firmware = o.value(QStringLiteral("firmware")).toString();
+    s.batteryPercent = o.value(QStringLiteral("batteryPercent")).toInt();
+    s.batteryCharging = o.value(QStringLiteral("batteryCharging")).toBool();
+    s.batteryMv = o.value(QStringLiteral("batteryMv")).toInt();
+    s.reportRate = o.value(QStringLiteral("reportRate")).toInt();
+    s.maxDpiStages = o.value(QStringLiteral("maxDpiStages")).toInt();
+    s.currentDpiStage = o.value(QStringLiteral("currentDpiStage")).toInt();
+    for (const QJsonValue &v : o.value(QStringLiteral("dpiStages")).toArray())
+        s.dpiStages.append(v.toInt());
+    for (const QJsonValue &v : o.value(QStringLiteral("dpiColors")).toArray())
+        s.dpiColors.append(v.toInt());
+    s.lodCode = o.value(QStringLiteral("lodCode")).toInt();
+    s.debounceMs = o.value(QStringLiteral("debounceMs")).toInt();
+    s.motionSync = o.value(QStringLiteral("motionSync")).toBool();
+    s.angleSnap = o.value(QStringLiteral("angleSnap")).toBool();
+    s.ripple = o.value(QStringLiteral("ripple")).toBool();
+    s.sleepCode = o.value(QStringLiteral("sleepCode")).toInt();
+    s.sensorMode = o.value(QStringLiteral("sensorMode")).toInt();
+    s.perfState = o.value(QStringLiteral("perfState")).toBool();
+    s.perfTimeCode = o.value(QStringLiteral("perfTimeCode")).toInt();
+    s.turbo20k = o.value(QStringLiteral("turbo20k")).toBool();
+    s.lightMode = o.value(QStringLiteral("lightMode")).toInt();
+    s.lightBrightness = o.value(QStringLiteral("lightBrightness")).toInt();
+    s.lightSpeed = o.value(QStringLiteral("lightSpeed")).toInt();
+    for (const QJsonValue &v : o.value(QStringLiteral("buttons")).toArray())
+        s.buttons.append(QByteArray::fromHex(v.toString().toLatin1()));
+    return s.dpiStages.size() == 8 && s.buttons.size() == 6;
 }
 
 Config configFromSnapshot(const Snapshot &s)

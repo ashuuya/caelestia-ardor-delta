@@ -14,14 +14,22 @@
 #include <QDBusVariant>
 #include <QDBusVirtualObject>
 #include <QDBusServiceWatcher>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocalSocket>
+#include <QSaveFile>
 #include <QMap>
 #include <QProcess>
+#include <QSocketNotifier>
 #include <QTimer>
 #include <functional>
+#include <sys/socket.h>
+#include <linux/netlink.h>
+#include <unistd.h>
 
 namespace {
 
@@ -141,6 +149,88 @@ QString connectionText(const Snapshot &s)
     }
 }
 
+
+QString trayRuntimeDir()
+{
+    QString base = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (base.isEmpty())
+        base = QStringLiteral("/tmp");
+    return base + QStringLiteral("/ardor-delta-tray");
+}
+
+void writeRuntimeIcons(const QString &dir)
+{
+    QDir().mkpath(dir);
+    static const QByteArray ring = "M12 1.5 C16.42 1.5 20 5.08 20 9.5 V14.5 C20 18.92 16.42 22.5 12 22.5 C7.58 22.5 4 18.92 4 14.5 V9.5 C4 5.08 7.58 1.5 12 1.5 Z M12 3.7 C8.8 3.7 6.2 6.3 6.2 9.5 V14.5 C6.2 17.7 8.8 20.3 12 20.3 C15.2 20.3 17.8 17.7 17.8 14.5 V9.5 C17.8 6.3 15.2 3.7 12 3.7 Z";
+    static const QByteArray wheel = "M11 5.0 A1 1 0 0 1 13 5.0 V8.2 A1 1 0 0 1 11 8.2 Z";
+    static const QByteArray syncArrow = "M12 7.6 C9.57 7.6 7.6 9.57 7.6 12 C7.6 14.43 9.57 16.4 12 16.4 C13.75 16.4 15.26 15.37 15.96 13.88 L14.15 13.15 C13.76 13.95 12.95 14.5 12 14.5 C10.62 14.5 9.5 13.38 9.5 12 C9.5 10.62 10.62 9.5 12 9.5 C12.68 9.5 13.29 9.77 13.73 10.22 L12.1 11.85 H16.3 V7.65 L14.95 9.0 C14.18 8.14 13.15 7.6 12 7.6 Z";
+    const QString base = QStringLiteral("#7AA2F7");
+    const QString low = QStringLiteral("#F38BA8");
+    const QString chg = QStringLiteral("#A6E3A1");
+    auto svg = [](const QString &inner) {
+        return QStringLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">%1</svg>\n").arg(inner);
+    };
+    const QString mouse = QStringLiteral("<path fill=\"%1\" fill-rule=\"evenodd\" d=\"%2\"/>").arg(base, QString::fromLatin1(ring));
+    const QString wheelPath = QStringLiteral("<path fill=\"%1\" d=\"%2\"/>").arg(base, QString::fromLatin1(wheel));
+    auto bar = [&](int y) { return QStringLiteral("<rect x=\"8.2\" y=\"%1\" width=\"7.6\" height=\"2.1\" rx=\"1\" fill=\"%2\"/>").arg(y).arg(base); };
+    QMap<QString, QString> icons;
+    icons[QStringLiteral("ardor-delta-sync")] = svg(mouse + QStringLiteral("<path fill=\"%1\" d=\"%2\"/>").arg(base, QString::fromLatin1(syncArrow)));
+    icons[QStringLiteral("ardor-delta-bat3")] = svg(mouse + wheelPath + bar(10.2) + bar(13.4) + bar(16.6));
+    icons[QStringLiteral("ardor-delta-bat2")] = svg(mouse + wheelPath + bar(13.4) + bar(16.6));
+    icons[QStringLiteral("ardor-delta-bat1")] = svg(mouse + wheelPath + bar(16.6));
+    icons[QStringLiteral("ardor-delta-low")] = svg(QStringLiteral("<path fill=\"%1\" fill-rule=\"evenodd\" d=\"%2\"/><rect x=\"10.8\" y=\"6.8\" width=\"2.4\" height=\"6.8\" rx=\"1.2\" fill=\"%1\"/><circle cx=\"12\" cy=\"16.8\" r=\"1.5\" fill=\"%1\"/>").arg(low, QString::fromLatin1(ring)));
+    icons[QStringLiteral("ardor-delta-chg")] = svg(QStringLiteral("<path fill=\"%1\" fill-rule=\"evenodd\" d=\"%2\"/><path fill=\"%1\" d=\"M13.2 5.8 L8.6 12.6 H11.7 L10.6 18.2 L15.4 11.4 H12.3 Z\"/>").arg(chg, QString::fromLatin1(ring)));
+    icons[QStringLiteral("ardor-delta-sleep")] = svg(mouse + wheelPath + QStringLiteral("<path fill=\"%1\" d=\"M13.8 10.6 A4.2 4.2 0 1 0 15.6 16.2 A3.3 3.3 0 1 1 13.8 10.6 Z\"/>").arg(base));
+    for (auto it = icons.cbegin(); it != icons.cend(); ++it) {
+        QSaveFile f(dir + QLatin1Char('/') + it.key() + QStringLiteral(".svg"));
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(it.value().toUtf8());
+            f.commit();
+        }
+    }
+}
+
+QString hyprlandSocket()
+{
+    QString sig = qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE");
+    QString base = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (base.isEmpty())
+        base = QStringLiteral("/run/user/%1").arg(getuid());
+    if (!sig.isEmpty()) {
+        const QString p = base + QStringLiteral("/hypr/%1/.socket.sock").arg(sig);
+        if (QFileInfo::exists(p))
+            return p;
+    }
+    QDir d(base + QStringLiteral("/hypr"));
+    const QStringList entries = d.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time);
+    for (const QString &e : entries) {
+        const QString p = d.filePath(e + QStringLiteral("/.socket.sock"));
+        if (QFileInfo::exists(p))
+            return p;
+    }
+    return {};
+}
+
+bool hyprlandFullscreen()
+{
+    const QString path = hyprlandSocket();
+    if (path.isEmpty())
+        return false;
+    QLocalSocket s;
+    s.connectToServer(path);
+    if (!s.waitForConnected(80))
+        return false;
+    s.write("j/activewindow");
+    s.flush();
+    QByteArray data;
+    while (s.waitForReadyRead(80))
+        data += s.readAll();
+    data += s.readAll();
+    const QJsonDocument d = QJsonDocument::fromJson(data);
+    const QJsonValue fs = d.object().value(QStringLiteral("fullscreen"));
+    return fs.isBool() ? fs.toBool() : fs.toInt(0) >= 2;
+}
+
 class TrayAgent : public QDBusVirtualObject {
 public:
     TrayAgent(QObject *parent, int intervalSec, bool en)
@@ -155,8 +245,16 @@ public:
     void start(QDBusConnection *bus)
     {
         m_bus = bus;
+        m_iconDir = trayRuntimeDir();
+        writeRuntimeIcons(m_iconDir);
+        m_iconName = selectIcon();
+        setupIpcWatch();
+        setupUeventWatch();
         rebuild();
-        QObject::connect(&m_poll, &QTimer::timeout, this, [this]() { poll(false); });
+        QObject::connect(&m_poll, &QTimer::timeout, this, [this]() {
+            if (!hyprlandFullscreen())
+                poll(false);
+        });
         m_poll.start(m_interval * 1000);
         QTimer::singleShot(50, this, [this]() { poll(false); });
         m_settingsTimer.setInterval(2500);
@@ -314,6 +412,15 @@ private:
     int m_interval = 300;
     QTimer m_poll;
     QTimer m_settingsTimer;
+    QTimer m_ipcTimer;
+    QTimer m_ueventTimer;
+    QFileSystemWatcher m_watcher;
+    QSocketNotifier *m_netlinkNotifier = nullptr;
+    int m_netlinkFd = -1;
+    QString m_iconDir;
+    QString m_iconName;
+    bool m_syncing = false;
+    bool m_ueventForceFull = false;
     Snapshot m_snap;
     bool m_haveSnap = false;
     bool m_asleep = false;
@@ -355,15 +462,15 @@ private:
         if (name == QStringLiteral("WindowId"))
             return 0;
         if (name == QStringLiteral("IconName"))
-            return QStringLiteral("caelestia-ardor-delta");
+            return m_iconName;
         if (name == QStringLiteral("IconThemePath"))
-            return QString();
+            return m_iconDir;
         if (name == QStringLiteral("AttentionIconName") || name == QStringLiteral("OverlayIconName"))
             return QString();
         if (name == QStringLiteral("IconPixmap") || name == QStringLiteral("AttentionIconPixmap") || name == QStringLiteral("OverlayIconPixmap"))
             return QVariant::fromValue(TrayPixmapList{});
         if (name == QStringLiteral("ToolTip"))
-            return QVariant::fromValue(TrayToolTip{QStringLiteral("caelestia-ardor-delta"), {}, QStringLiteral("Ardor Delta"), tooltipBody()});
+            return QVariant::fromValue(TrayToolTip{m_iconName, {}, QStringLiteral("Ardor Delta"), tooltipBody()});
         if (name == QStringLiteral("ItemIsMenu"))
             return false;
         if (name == QStringLiteral("Menu"))
@@ -508,13 +615,113 @@ private:
         addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
         addChild(0, MenuNode{0, labelRu(QStringLiteral("Завершить агент трея")), true, {}, {}, false, QStringLiteral("quit"), 0, {}});
 
+        const QString nextIcon = selectIcon();
+        const bool iconChanged = nextIcon != m_iconName;
+        m_iconName = nextIcon;
         if (m_bus) {
             emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewTitle"), {});
-            emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewIcon"), {});
+            if (iconChanged)
+                emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewIcon"), {});
             emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewToolTip"), {});
             emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewStatus"), {m_connected ? QStringLiteral("Active") : QStringLiteral("Passive")});
             emitSignal(QStringLiteral("/MenuBar"), QStringLiteral("com.canonical.dbusmenu"), QStringLiteral("LayoutUpdated"), {static_cast<uint>(0), -1});
         }
+    }
+
+
+    QString selectIcon() const
+    {
+        if (m_syncing)
+            return QStringLiteral("ardor-delta-sync.svg");
+        if (!m_connected || m_asleep)
+            return QStringLiteral("ardor-delta-sleep.svg");
+        if (m_snap.batteryCharging || m_snap.deviceType == 2 || m_snap.deviceType == 3)
+            return QStringLiteral("ardor-delta-chg.svg");
+        const int pct = m_snap.batteryPercent;
+        if (pct <= 15)
+            return QStringLiteral("ardor-delta-low.svg");
+        if (pct <= 35)
+            return QStringLiteral("ardor-delta-bat1.svg");
+        if (pct <= 69)
+            return QStringLiteral("ardor-delta-bat2.svg");
+        return QStringLiteral("ardor-delta-bat3.svg");
+    }
+
+    void setupIpcWatch()
+    {
+        const QString file = m_iconDir + QStringLiteral("/snapshot.json");
+        QDir().mkpath(m_iconDir);
+        if (QFileInfo::exists(file))
+            m_watcher.addPath(file);
+        QObject::connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this, file](const QString &) {
+            if (!m_watcher.files().contains(file) && QFileInfo::exists(file))
+                m_watcher.addPath(file);
+            if (m_ipcTimer.isActive())
+                return;
+            m_ipcTimer.setSingleShot(true);
+            m_ipcTimer.setInterval(80);
+            m_ipcTimer.start();
+        });
+        QObject::connect(&m_ipcTimer, &QTimer::timeout, this, [this]() { applyIpcSnapshot(); });
+    }
+
+    void applyIpcSnapshot()
+    {
+        QFile f(m_iconDir + QStringLiteral("/snapshot.json"));
+        if (!f.open(QIODevice::ReadOnly))
+            return;
+        Snapshot snap;
+        if (!snapshotFromJson(QJsonDocument::fromJson(f.readAll()).object(), snap))
+            return;
+        m_snap = snap;
+        m_haveSnap = true;
+        m_connected = true;
+        m_asleep = false;
+        evaluateBattery();
+        rebuild();
+    }
+
+    void setupUeventWatch()
+    {
+        m_netlinkFd = ::socket(AF_NETLINK, SOCK_DGRAM, NETLINK_KOBJECT_UEVENT);
+        if (m_netlinkFd < 0)
+            return;
+        sockaddr_nl addr{};
+        addr.nl_family = AF_NETLINK;
+        addr.nl_pid = static_cast<unsigned>(getpid());
+        addr.nl_groups = 1;
+        if (::bind(m_netlinkFd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) < 0) {
+            ::close(m_netlinkFd);
+            m_netlinkFd = -1;
+            return;
+        }
+        m_netlinkNotifier = new QSocketNotifier(m_netlinkFd, QSocketNotifier::Read, this);
+        QObject::connect(m_netlinkNotifier, &QSocketNotifier::activated, this, [this]() {
+            bool relevant = false;
+            bool added = false;
+            char buf[8192];
+            while (true) {
+                const ssize_t n = ::recv(m_netlinkFd, buf, sizeof(buf), MSG_DONTWAIT);
+                if (n <= 0)
+                    break;
+                const QByteArray text = QByteArray(buf, static_cast<int>(n)).toLower();
+                if (text.contains("3554") || text.contains("hidraw")) {
+                    relevant = true;
+                    if (text.contains("action=add") || text.contains("action=bind"))
+                        added = true;
+                }
+            }
+            if (!relevant)
+                return;
+            if (added)
+                m_ueventForceFull = true;
+            m_ueventTimer.start(650);
+        });
+        m_ueventTimer.setSingleShot(true);
+        QObject::connect(&m_ueventTimer, &QTimer::timeout, this, [this]() {
+            m_ueventForceFull = false;
+            poll(true);
+        });
     }
 
     void emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args)
@@ -531,8 +738,11 @@ private:
         if (m_busy)
             return;
         m_busy = true;
+        m_syncing = true;
+        rebuild();
         Snapshot snap;
         const DeviceError e = readSnapshot(snap);
+        m_syncing = false;
         m_busy = false;
         if (e.ok()) {
             m_snap = snap;
@@ -580,7 +790,7 @@ private:
                                                            QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
         QVariantMap hints;
         hints[QStringLiteral("urgency")] = critical ? 2 : 1;
-        call << QStringLiteral("Ardor Delta") << static_cast<uint>(0) << QStringLiteral("caelestia-ardor-delta") << summary << body << QStringList{} << hints << -1;
+        call << QStringLiteral("Ardor Delta") << static_cast<uint>(0) << m_iconName << summary << body << QStringList{} << hints << -1;
         m_bus->asyncCall(call);
     }
 

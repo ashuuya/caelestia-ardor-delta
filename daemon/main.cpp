@@ -76,10 +76,12 @@ QJsonObject dispatch(const QJsonObject &req)
     if (method == QStringLiteral("status") || method == QStringLiteral("refresh")) {
         Snapshot snap;
         const DeviceError e = readSnapshot(snap);
-        if (!e.ok())
+        if (!e.ok()) {
             resp[QStringLiteral("error")] = errorObj(e);
-        else
+        } else {
+            writeTrayIpcSnapshot(snap);
             resp[QStringLiteral("result")] = snapshotToJson(snap);
+        }
     } else if (method == QStringLiteral("battery")) {
         int pct = 0, mv = 0;
         bool charging = false;
@@ -112,6 +114,7 @@ QJsonObject dispatch(const QJsonObject &req)
                 if (!e.ok()) {
                     resp[QStringLiteral("error")] = errorObj(e);
                 } else {
+                    writeTrayIpcSnapshot(out);
                     QJsonObject r = snapshotToJson(out);
                     r[QStringLiteral("writes")] = writes;
                     resp[QStringLiteral("result")] = r;
@@ -125,6 +128,7 @@ QJsonObject dispatch(const QJsonObject &req)
         if (!e.ok()) {
             resp[QStringLiteral("error")] = errorObj(e);
         } else {
+            writeTrayIpcSnapshot(snap);
             QJsonObject r = snapshotToJson(snap);
             r[QStringLiteral("path")] = outPath;
             resp[QStringLiteral("result")] = r;
@@ -136,6 +140,7 @@ QJsonObject dispatch(const QJsonObject &req)
         if (!e.ok()) {
             resp[QStringLiteral("error")] = errorObj(e);
         } else {
+            writeTrayIpcSnapshot(out);
             QJsonObject r = snapshotToJson(out);
             r[QStringLiteral("writes")] = writes;
             resp[QStringLiteral("result")] = r;
