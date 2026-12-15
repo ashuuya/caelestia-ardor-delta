@@ -39,132 +39,141 @@ PageScroll {
         { value: "2", text: I18n.t("Дыхание") }
     ]
 
-    SectionHeader {
-        first: true
-        text: I18n.t("Отклик клика и производительность PAW3950")
-    }
-
-    SliderRow {
-        first: true
-        label: I18n.t("Антидребезг клика (Debounce, мс)")
-        description: I18n.t("0 мс — минимальная задержка для оптических переключателей")
-        valueText: root.ready ? `${root.draft.debounceMs} ` + I18n.t("мс") : "—"
-        stops: [0, 1, 2, 4, 8, 12, 16, 20]
-        value: root.ready ? root.draft.debounceMs : 0
-        showStops: true
-        onMoved: value => AppState.update("debounceMs", Math.round(value))
-    }
-
-    SettingRow {
-        label: I18n.t("Базовый режим сенсора (до 1000 Гц)")
-        description: root.ultraForced
-            ? I18n.t("Режим Ultra активен автоматически (≥ 2000 Гц / кабель / Turbo 20K)")
-            : I18n.t("На частотах ≥ 2000 Гц и по кабелю автоматически активируется режим Ultra")
-
-        CsSegmentedButtons {
-            enabled: root.sensorEditable
-            options: root.sensorOptions
-            value: root.ready ? String(root.draft.sensorMode) : ""
-            onSelected: v => AppState.update("sensorMode", Number(v))
+    SettingsSection {
+        SectionHeader {
+            first: true
+            text: I18n.t("Отклик клика и производительность PAW3950")
         }
-    }
 
-    SettingRow {
-        label: I18n.t("Киберспортивный пиковый режим (Highest Performance)")
-        description: I18n.t("Удерживает максимальную частоту сканирования сенсора без провалов в простое")
-
-        CsSwitch {
-            enabled: root.ready
-            checked: root.ready ? root.draft.perfState === true : false
-            onToggled: value => AppState.update("perfState", value)
+        SliderRow {
+            first: true
+            label: I18n.t("Антидребезг клика (Debounce, мс)")
+            description: I18n.t("0 мс — минимальная задержка для оптических переключателей")
+            valueText: root.ready ? `${root.draft.debounceMs} ` + I18n.t("мс") : "—"
+            stops: [0, 1, 2, 4, 8, 12, 16, 20]
+            value: root.ready ? root.draft.debounceMs : 0
+            showStops: true
+            onMoved: value => AppState.update("debounceMs", Math.round(value))
         }
-    }
 
-    SettingRow {
-        label: I18n.t("Время удержания пикового режима")
-        description: root.perfTimeEnabled ? I18n.t("Через сколько бездействия сбрасывать пиковое удержание") : I18n.t("Сначала включите пиковый режим")
+        SettingRow {
+            label: I18n.t("Базовый режим сенсора (до 1000 Гц)")
+            description: root.ultraForced
+                ? I18n.t("Режим Ultra активен автоматически (≥ 2000 Гц / кабель / Turbo 20K)")
+                : I18n.t("На частотах ≥ 2000 Гц и по кабелю автоматически активируется режим Ultra")
 
-        CsSegmentedButtons {
-            enabled: root.perfTimeEnabled
-            options: root.perfTimeOptions
-            value: root.ready ? String(root.draft.perfTimeCode) : ""
-            onSelected: v => AppState.update("perfTimeCode", Number(v))
+            CsSegmentedButtons {
+                enabled: root.sensorEditable
+                options: root.sensorOptions
+                value: root.ready ? String(root.draft.sensorMode) : ""
+                onSelected: v => AppState.update("sensorMode", Number(v))
+            }
         }
-    }
 
-    SettingRow {
-        last: true
-        label: I18n.t("Фиксация 20 000 FPS (Turbo Scan)")
-        description: I18n.t("Принудительная частота сканирования 20K FPS (заметно ускоряет разряд батареи)")
+        SettingRow {
+            label: I18n.t("Киберспортивный пиковый режим (Highest Performance)")
+            description: I18n.t("Удерживает максимальную частоту сканирования сенсора без провалов в простое")
 
-        CsSwitch {
-            enabled: root.ready
-            checked: root.ready ? root.draft.turbo20k === true : false
-            onToggled: value => AppState.update("turbo20k", value)
+            CsSwitch {
+                enabled: root.ready
+                checked: root.ready ? root.draft.perfState === true : false
+                onToggled: value => AppState.update("perfState", value)
+            }
         }
-    }
 
-    SectionFooter { section: "response" }
+        SettingRow {
+            label: I18n.t("Время удержания пикового режима")
+            description: root.perfTimeEnabled ? I18n.t("Через сколько бездействия сбрасывать пиковое удержание") : I18n.t("Сначала включите пиковый режим")
 
-    SectionHeader {
-        text: I18n.t("Энергосбережение")
-    }
-
-    SettingRow {
-        first: true
-        last: true
-        label: I18n.t("Таймер перехода в глубокий сон")
-        description: I18n.t("Время неподвижности до отключения радиоканала (пробуждение движением)")
-
-        CsSegmentedButtons {
-            enabled: root.ready
-            options: root.sleepOptions
-            value: root.ready ? String(root.draft.sleepCode) : ""
-            onSelected: v => AppState.update("sleepCode", Number(v))
+            CsSegmentedButtons {
+                enabled: root.perfTimeEnabled
+                options: root.perfTimeOptions
+                value: root.ready ? String(root.draft.perfTimeCode) : ""
+                onSelected: v => AppState.update("perfTimeCode", Number(v))
+            }
         }
-    }
 
-    SectionFooter { section: "power" }
+        SettingRow {
+            last: true
+            label: I18n.t("Фиксация 20 000 FPS (Turbo Scan)")
+            description: I18n.t("Принудительная частота сканирования 20K FPS (заметно ускоряет разряд батареи)")
 
-    SectionHeader {
-        text: I18n.t("Световой индикатор ступени DPI")
-    }
-
-    SettingRow {
-        first: true
-        label: I18n.t("Режим индикатора")
-        description: I18n.t("Отключение гасит светодиод, сохраняя выбранные цвета ступеней")
-
-        CsSegmentedButtons {
-            enabled: root.ready
-            options: root.lightOptions
-            value: root.ready ? String(root.draft.lightMode) : ""
-            onSelected: v => AppState.update("lightMode", Number(v))
+            CsSwitch {
+                enabled: root.ready
+                checked: root.ready ? root.draft.turbo20k === true : false
+                onToggled: value => AppState.update("turbo20k", value)
+            }
         }
+
+        SectionFooter { section: "response" }
     }
 
-    SliderRow {
-        label: I18n.t("Яркость свечения")
-        description: root.lightSteady ? I18n.t("Действует в режиме «Постоянное свечение» (1–5)") : I18n.t("Доступно только в режиме «Постоянное свечение»")
-        enabled: root.lightSteady
-        valueText: root.ready ? `${root.draft.lightBrightness}/5` : "—"
-        stops: [1, 2, 3, 4, 5]
-        value: root.ready ? root.draft.lightBrightness : 1
-        showStops: true
-        onMoved: value => AppState.update("lightBrightness", Math.round(value))
+    SettingsSection {
+        SectionHeader {
+            first: true
+            text: I18n.t("Энергосбережение")
+        }
+
+        SettingRow {
+            first: true
+            last: true
+            label: I18n.t("Таймер перехода в глубокий сон")
+            description: I18n.t("Время неподвижности до отключения радиоканала (пробуждение движением)")
+
+            CsSegmentedButtons {
+                enabled: root.ready
+                options: root.sleepOptions
+                value: root.ready ? String(root.draft.sleepCode) : ""
+                onSelected: v => AppState.update("sleepCode", Number(v))
+            }
+        }
+
+        SectionFooter { section: "power" }
     }
 
-    SliderRow {
-        last: true
-        label: I18n.t("Скорость эффекта дыхания")
-        description: root.lightBreathing ? I18n.t("Действует в режиме «Дыхание» (1–5)") : I18n.t("Доступно только в режиме «Дыхание»")
-        enabled: root.lightBreathing
-        valueText: root.ready ? `${root.draft.lightSpeed}/5` : "—"
-        stops: [1, 2, 3, 4, 5]
-        value: root.ready ? root.draft.lightSpeed : 1
-        showStops: true
-        onMoved: value => AppState.update("lightSpeed", Math.round(value))
+    SettingsSection {
+        SectionHeader {
+            first: true
+            text: I18n.t("Световой индикатор ступени DPI")
+        }
+
+        SettingRow {
+            first: true
+            label: I18n.t("Режим индикатора")
+            description: I18n.t("Отключение гасит светодиод, сохраняя выбранные цвета ступеней")
+
+            CsSegmentedButtons {
+                enabled: root.ready
+                options: root.lightOptions
+                value: root.ready ? String(root.draft.lightMode) : ""
+                onSelected: v => AppState.update("lightMode", Number(v))
+            }
+        }
+
+        SliderRow {
+            label: I18n.t("Яркость свечения")
+            description: root.lightSteady ? I18n.t("Действует в режиме «Постоянное свечение» (1–5)") : I18n.t("Доступно только в режиме «Постоянное свечение»")
+            enabled: root.lightSteady
+            valueText: root.ready ? `${root.draft.lightBrightness}/5` : "—"
+            stops: [1, 2, 3, 4, 5]
+            value: root.ready ? root.draft.lightBrightness : 1
+            showStops: true
+            onMoved: value => AppState.update("lightBrightness", Math.round(value))
+        }
+
+        SliderRow {
+            last: true
+            label: I18n.t("Скорость эффекта дыхания")
+            description: root.lightBreathing ? I18n.t("Действует в режиме «Дыхание» (1–5)") : I18n.t("Доступно только в режиме «Дыхание»")
+            enabled: root.lightBreathing
+            valueText: root.ready ? `${root.draft.lightSpeed}/5` : "—"
+            stops: [1, 2, 3, 4, 5]
+            value: root.ready ? root.draft.lightSpeed : 1
+            showStops: true
+            onMoved: value => AppState.update("lightSpeed", Math.round(value))
+        }
+
+        SectionFooter { section: "led" }
     }
 
-    SectionFooter { section: "led" }
 }
