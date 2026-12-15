@@ -168,7 +168,7 @@ FloatingWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: win.page === "sensor" ? I18n.t("Сенсор") : win.page === "response" ? I18n.t("Отклик") : I18n.t("Кнопки и память")
+                    text: win.page === "sensor" ? I18n.t("Сенсор") : win.page === "response" ? I18n.t("Отклик") : win.page === "buttons" ? I18n.t("Кнопки") : I18n.t("Настройки")
                     color: Colours.colours.onSurface
                     font: Tokens.font.title.large
                     elide: Text.ElideRight
@@ -178,7 +178,8 @@ FloatingWindow {
                     Layout.fillWidth: true
                     text: win.page === "sensor" ? I18n.t("Чувствительность, опрос и обработка движения PAW3950")
                           : win.page === "response" ? I18n.t("Клик, питание и световой индикатор")
-                          : I18n.t("Назначение кнопок, паспорт устройства и резервные копии")
+                          : win.page === "buttons" ? I18n.t("Назначение кнопок мыши")
+                          : I18n.t("Язык интерфейса, паспорт устройства и резервные копии")
                     color: Colours.colours.onSurfaceVariant
                     font: Tokens.font.body.small
                     elide: Text.ElideRight
@@ -236,7 +237,7 @@ FloatingWindow {
                     implicitWidth: details.implicitWidth + Tokens.padding.medium * 2
                     implicitHeight: details.implicitHeight + Tokens.padding.medium * 2
                     radius: Tokens.rounding.medium
-                    color: Colours.layer(Colours.colours.surfaceContainerHigh, 2)
+                    color: Colours.colours.surfaceContainerHighest
                     border.width: 1
                     border.color: Colours.colours.outlineVariant
 
@@ -309,7 +310,7 @@ FloatingWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            sourceComponent: win.page === "sensor" ? sensorPage : win.page === "response" ? responsePage : buttonsPage
+            sourceComponent: win.page === "sensor" ? sensorPage : win.page === "response" ? responsePage : win.page === "buttons" ? buttonsPage : settingsPage
         }
 
         Item {
@@ -377,6 +378,12 @@ FloatingWindow {
     Component {
         id: responsePage
         PageResponse {}
+    }
+
+    Component {
+        id: settingsPage
+
+        PageSettings {}
     }
 
     Component {

@@ -590,3 +590,12 @@ var pairs = [
 ["мс",
 "ms"]
 ];
+pairs.push(
+["Язык интерфейса, паспорт устройства и резервные копии", "Interface language, device passport and backups"],
+["Настройки", "Settings"],
+["Интерфейс, паспорт, бэкапы", "Interface, passport, backups"],
+["Паспорт устройства", "Device passport"],
+["Резервные копии EEPROM", "EEPROM backups"],
+["Кнопки", "Buttons"],
+["Назначение кнопок мыши", "Mouse button assignments"]
+);

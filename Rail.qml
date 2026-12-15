@@ -16,7 +16,8 @@ Item {
     readonly property var navItems: [
         { id: "sensor", icon: "mouse", label: I18n.t("Сенсор"), description: I18n.t("DPI, опрос, LOD, трекинг") },
         { id: "response", icon: "speed", label: I18n.t("Отклик"), description: I18n.t("Клик, сон, индикатор DPI") },
-        { id: "buttons", icon: "sports_esports", label: I18n.t("Кнопки и память"), description: I18n.t("Назначения и бэкапы") }
+        { id: "buttons", icon: "sports_esports", label: I18n.t("Кнопки"), description: I18n.t("Назначение кнопок мыши") },
+        { id: "settings", icon: "settings", label: I18n.t("Настройки"), description: I18n.t("Интерфейс, паспорт, бэкапы") }
     ]
 
     RowLayout {
