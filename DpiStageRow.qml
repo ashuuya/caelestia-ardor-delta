@@ -10,7 +10,7 @@ import Caelestia.Config
 Rectangle {
     id: root
 
-    required property int index
+    property int stageIndex: 0
     property int dpi: 1000
     property int colourValue: 0xFFFFFF
     property bool active: false
@@ -22,8 +22,9 @@ Rectangle {
     signal edited()
 
     Layout.fillWidth: true
+    implicitWidth: Tokens.font.body.medium.pointSize * 24
     implicitHeight: layout.implicitHeight + Tokens.padding.large + Tokens.padding.medium
-    color: Colours.colours.surfaceContainer
+    color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
     topLeftRadius: root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
     topRightRadius: root.topLeftRadius
     bottomLeftRadius: root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
@@ -40,11 +41,12 @@ Rectangle {
     ColumnLayout {
         id: layout
 
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.leftMargin: Tokens.padding.largeIncreased
         anchors.rightMargin: Tokens.padding.largeIncreased
         anchors.topMargin: Tokens.padding.large
-        anchors.bottomMargin: Tokens.padding.medium
         spacing: Tokens.spacing.medium
 
         RowLayout {
@@ -53,7 +55,7 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: I18n.t("Ступень ") + (root.index + 1)
+                text: I18n.t("Ступень ") + (root.stageIndex + 1)
                 color: Colours.colours.onSurface
                 font: Tokens.font.body.small
                 elide: Text.ElideRight

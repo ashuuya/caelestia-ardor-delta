@@ -303,5 +303,8 @@ Singleton {
         }
     }
 
-    Component.onCompleted: I18n.load()
+    Component.onCompleted: {
+        I18n.load();
+        root.refresh();
+    }
 }

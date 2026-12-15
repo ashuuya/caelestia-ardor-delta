@@ -25,6 +25,7 @@ PageResponse 1.0 PageResponse.qml
 PageSensor 1.0 PageSensor.qml
 Rail 1.0 Rail.qml
 SectionHeader 1.0 SectionHeader.qml
+SettingsSection 1.0 SettingsSection.qml
 SettingRow 1.0 SettingRow.qml
 Version 1.0 Version.qml
 PageScroll 1.0 PageScroll.qml

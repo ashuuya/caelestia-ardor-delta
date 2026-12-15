@@ -3,6 +3,7 @@
 // Modal card used by the add and settings dialogs.
 
 import QtQuick
+import QtQuick.Window
 import Caelestia.Config
 
 Item {
@@ -19,8 +20,20 @@ Item {
     signal closed()
 
     visible: open
-    anchors.fill: parent
-    z: 100
+    x: 0
+    y: 0
+    width: root.Window.window ? root.Window.window.width : 0
+    height: root.Window.window ? root.Window.window.height : 0
+    z: 1000
+
+    // PageScroll forwards its children into a layout; reparent the modal to
+    // the window overlay so it covers the whole window and never takes a slot.
+    function attachOverlay() {
+        if (root.Window.window && root.parent !== root.Window.window.contentItem)
+            root.parent = root.Window.window.contentItem;
+    }
+    Component.onCompleted: attachOverlay()
+    onOpenChanged: if (open) attachOverlay()
 
     // Every dialog closes through this signal; keep `open` in sync so the
     // backdrop click and the close button actually dismiss the modal.

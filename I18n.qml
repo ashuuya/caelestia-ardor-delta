@@ -14,7 +14,7 @@ Singleton {
 
     property string language: "ru"
     readonly property bool english: root.language === "en"
-    signal languageChanged()
+    readonly property bool _sorted: { Map.pairs.sort((a, b) => b[0].length - a[0].length); return true; }
 
     function t(text) {
         if (!root.english || !text)
@@ -29,7 +29,6 @@ Singleton {
 
     function setLanguage(code) {
         root.language = code === "en" ? "en" : "ru";
-        root.languageChanged();
         DaemonClient.request("setting", { key: "language", value: root.language }, (result, err) => {
             if (!result && err)
                 console.warn("language: save failed", err);

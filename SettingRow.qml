@@ -18,8 +18,9 @@ Rectangle {
     property bool interactive: false
 
     Layout.fillWidth: true
-    implicitHeight: Math.max(text.implicitHeight, slot.implicitHeight) + Tokens.padding.medium * 2
-    color: Colours.colours.surfaceContainer
+    implicitWidth: Tokens.font.body.medium.pointSize * 24
+    implicitHeight: layout.implicitHeight + Tokens.padding.medium * 2
+    color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
     topLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
     topRightRadius: root.topLeftRadius
     bottomLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
@@ -54,18 +55,28 @@ Rectangle {
 
     signal clicked()
 
-    RowLayout {
-        anchors.fill: parent
+    readonly property bool stacked: slot.implicitWidth > Math.max(Tokens.font.body.medium.pointSize * 12, root.width * 0.45)
+
+    GridLayout {
+        id: layout
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.leftMargin: Tokens.padding.largeIncreased
         anchors.rightMargin: Tokens.padding.largeIncreased
         anchors.topMargin: Tokens.padding.medium
-        anchors.bottomMargin: Tokens.padding.medium
-        spacing: Tokens.spacing.medium
+        columns: root.stacked ? 1 : 2
+        columnSpacing: Tokens.spacing.medium
+        rowSpacing: Tokens.spacing.small
 
         ColumnLayout {
             id: text
 
             Layout.fillWidth: true
+            Layout.column: 0
+            Layout.row: 0
+            Layout.alignment: Qt.AlignVCenter
             spacing: 0
 
             Text {
@@ -89,9 +100,12 @@ Rectangle {
         Item {
             id: slot
 
+            Layout.column: root.stacked ? 0 : 1
+            Layout.row: root.stacked ? 1 : 0
+            Layout.fillWidth: root.stacked
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: childrenRect.width
-            implicitHeight: childrenRect.height
+            implicitWidth: children.length > 0 ? children[0].implicitWidth : 0
+            implicitHeight: children.length > 0 ? children[0].implicitHeight : 0
         }
     }
 }

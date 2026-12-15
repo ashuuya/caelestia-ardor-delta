@@ -180,7 +180,6 @@ PageScroll {
 
     CsDialog {
         id: restoreDialog
-        anchors.fill: parent
         open: root.confirmRestore
         title: I18n.t("Восстановить заводские настройки?")
         onClosed: root.confirmRestore = false

@@ -107,6 +107,7 @@ PageScroll {
                 id: stageRow
 
                 required property int index
+                stageIndex: index
 
                 readonly property int stageCount: root.ready ? root.draft.maxDpiStages : 0
                 dpi: (root.draft.dpiStages || [])[stageRow.index] || 1000
@@ -126,6 +127,7 @@ PageScroll {
 
             Flow {
                 spacing: Tokens.spacing.extraSmall
+                width: Tokens.font.body.medium.pointSize * 36
 
                 Repeater {
                     model: root.dpiPresets
@@ -192,7 +194,6 @@ PageScroll {
 
     CsColorDialog {
         id: colorDialog
-        anchors.fill: parent
         open: root.colorStage >= 0
         colour: root.colorStage >= 0 ? ((root.draft.dpiColors || [])[root.colorStage] || 0xFFFFFF) : 0xFFFFFF
         onPicked: value => {

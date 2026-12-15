@@ -9,6 +9,8 @@ import Caelestia.Config
 
 ColumnLayout {
     Layout.fillWidth: true
+    Layout.preferredWidth: 1
+    Layout.minimumWidth: 0
     Layout.alignment: Qt.AlignTop
     spacing: Tokens.spacing.extraSmall / 2
 }
