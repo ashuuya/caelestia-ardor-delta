@@ -23,12 +23,6 @@ cmake --install build
 - CLI: `caelestia-ardor-deltactl status | battery | dpi <50..30000> | rate <hz> | backup [file] | restore [file]`.
 - Демон можно запустить отдельно: `caelestia-ardor-deltad`.
 
-## Протокол
-
-Оригинальная реализация на Python/GTK4 — в
-`docs/reference/ardor-delta/` внутри проекта (в репозиторий не входит);
-она используется как эталон протокола CompX 8K.
-
 ## Лицензия
 
 GPL-3.0-or-later. См. `LICENSE`.
