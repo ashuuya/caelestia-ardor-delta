@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Wrapper: reuse the running instance when there is one.
+
+CONFIG="@CMAKE_INSTALL_PREFIX@/share/caelestia-ardor-delta"
+
+if qs -p "$CONFIG" ipc call -- caelestia-ardor-delta show >/dev/null 2>&1; then
+    exit 0
+fi
+
+if [ ! -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/caelestia-ardor-delta/daemon.sock" ]; then
+    @CMAKE_INSTALL_FULL_BINDIR@/caelestia-ardor-deltad >/dev/null 2>&1 &
+fi
+
+exec qs -p "$CONFIG"

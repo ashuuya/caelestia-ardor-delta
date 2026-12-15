@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ardor Delta
+GenericName=Настройка мыши
+Comment=Настройка DPI, частоты опроса 8K и сенсора PAW3950 мыши Ardor Delta
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/caelestia-ardor-delta
+Icon=caelestia-ardor-delta
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupWMClass=org.quickshell
