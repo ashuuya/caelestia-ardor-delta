@@ -54,15 +54,11 @@ Flickable {
         flickable: root
     }
 
-    GridLayout {
+    ColumnLayout {
         id: column
-
-        readonly property bool wide: root.width >= Tokens.sizes.nexus.maxContentWidth * 0.92
 
         x: Math.max(0, (root.width - Math.min(root.width, Tokens.sizes.nexus.maxContentWidth)) / 2)
         width: Math.min(root.width, Tokens.sizes.nexus.maxContentWidth)
-        columns: wide ? 2 : 1
-        columnSpacing: Tokens.spacing.large
-        rowSpacing: Tokens.spacing.extraLarge
+        spacing: Tokens.spacing.medium
     }
 }

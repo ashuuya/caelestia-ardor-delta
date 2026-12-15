@@ -234,15 +234,4 @@ Item {
             }
         }
     }
-
-    CsButton {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        text: I18n.t("Обновить")
-        icon: "refresh"
-        flat: true
-        enabled: !AppState.busy
-        onClicked: AppState.refresh()
-    }
 }

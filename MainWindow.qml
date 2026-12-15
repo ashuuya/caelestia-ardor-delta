@@ -61,11 +61,6 @@ FloatingWindow {
     }
 
     Shortcut {
-        sequences: ["Ctrl+R"]
-        onActivated: AppState.refresh()
-    }
-
-    Shortcut {
         sequences: ["Ctrl+S"]
         onActivated: AppState.apply()
     }
@@ -113,15 +108,38 @@ FloatingWindow {
         implicitHeight: closeButton.height + Tokens.padding.extraSmall
     }
 
-    CsButton {
+    Item {
         id: closeButton
 
         anchors.centerIn: closeBlob
-        flat: true
-        icon: "close"
-        iconFill: 0
-        implicitWidth: implicitHeight
-        onClicked: win.hideWindow()
+        implicitWidth: closeIcon.implicitHeight + Tokens.padding.extraSmall
+        implicitHeight: implicitWidth
+        scale: closeLayer.pressed ? 0.8 : 1
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Tokens.anim.durations.expressiveFastEffects
+                easing: Tokens.anim.standard
+            }
+        }
+
+        CsStateLayer {
+            id: closeLayer
+
+            anchors.fill: parent
+            color: closeLayer.containsMouse ? Colours.colours.error : Colours.colours.onSurfaceVariant
+            stateOpacity: 0
+            onClicked: win.hideWindow()
+        }
+
+        CsIcon {
+            id: closeIcon
+
+            anchors.centerIn: parent
+            text: "close"
+            fill: 0
+            color: closeLayer.containsMouse ? Colours.colours.error : Colours.colours.onSurfaceVariant
+        }
     }
 
     ColumnLayout {
