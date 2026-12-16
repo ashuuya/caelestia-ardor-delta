@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
 //
 // Scrollable page body, capped to the same reading width as Caelestia Nexus.
 
