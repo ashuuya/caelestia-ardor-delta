@@ -7,6 +7,8 @@ import QtQuick.Layouts
 import Caelestia.Config
 
 Text {
+    id: root
+
     property bool first: false
 
     Layout.fillWidth: true

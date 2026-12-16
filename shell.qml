@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
 //
 // Entry point. The window exists only when the Caelestia palette is readable;
 // otherwise the app says why instead of inventing colours.
