@@ -25,163 +25,171 @@ PageScroll {
         return map[code] || (String(code) + "m");
     }
 
-    SectionHeader {
-        first: true
-        text: I18n.t("Устройство")
-    }
-
-    SettingRow {
-        first: true
-        label: I18n.t("Прошивка")
-
-        Text {
-            text: root.ready ? root.status.firmware : "—"
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
+    SettingsSection {
+        SectionHeader {
+            first: true
+            text: I18n.t("Устройство")
         }
-    }
 
-    SettingRow {
-        label: I18n.t("Связь и узел")
-
-        Text {
-            text: root.ready ? `${root.status.connection} · ${root.status.hidrawPath}` : "—"
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
-        }
-    }
-
-    SettingRow {
-        label: I18n.t("Идентификаторы")
-
-        Text {
-            text: root.ready ? `3554:${root.status.usbPid.toString(16).padStart(4, "0")} · CID ${root.status.cid} · MID ${root.status.mid}` : "—"
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
-        }
-    }
-
-    SettingRow {
-        last: true
-        label: I18n.t("Питание и сон")
-
-        Text {
-            text: root.ready ? `${root.status.batteryPercent}% · ${I18n.t(root.status.batteryCharging ? "заряжается" : "разрядка")} · ${root.sleepLabel(root.status.sleepCode)} · ${root.status.reportRate} ${I18n.t("Гц")}` : "—"
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
-        }
-    }
-
-    SectionHeader {
-        text: I18n.t("Приложение")
-    }
-
-    SettingRow {
-        first: true
-        label: I18n.t("Язык интерфейса")
-        description: I18n.t("Применяется сразу, без перезапуска.")
-
-        CsSegmentedButtons {
-            options: [
-                { value: "ru", text: I18n.t("Русский") },
-                { value: "en", text: "English" }
-            ]
-            value: I18n.language
-            onSelected: v => {
-                I18n.setLanguage(v);
-                AppState.toast(I18n.t("Язык интерфейса изменён"));
-            }
-        }
-    }
-
-    SettingRow {
-        label: I18n.t("Демон")
-        description: I18n.t("Один процесс владеет устройством и питает окно.")
-
-        RowLayout {
-            spacing: Tokens.spacing.small
-
-            Rectangle {
-                Layout.alignment: Qt.AlignVCenter
-                implicitWidth: Tokens.padding.extraSmall
-                implicitHeight: implicitWidth
-                radius: Tokens.rounding.full
-                color: AppState.connected ? Colours.colours.primary : Colours.colours.error
-            }
+        SettingRow {
+            first: true
+            label: I18n.t("Прошивка")
 
             Text {
-                Layout.alignment: Qt.AlignVCenter
-                text: AppState.connected ? I18n.t("Подключён") : I18n.t("Нет связи")
-                color: Colours.colours.onSurface
+                text: root.ready ? root.status.firmware : "—"
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+            }
+        }
+
+        SettingRow {
+            label: I18n.t("Связь и узел")
+
+            Text {
+                text: root.ready ? `${root.status.connection} · ${root.status.hidrawPath}` : "—"
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+            }
+        }
+
+        SettingRow {
+            label: I18n.t("Идентификаторы")
+
+            Text {
+                text: root.ready ? `3554:${root.status.usbPid.toString(16).padStart(4, "0")} · CID ${root.status.cid} · MID ${root.status.mid}` : "—"
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+            }
+        }
+
+        SettingRow {
+            last: true
+            label: I18n.t("Питание и сон")
+
+            Text {
+                text: root.ready ? `${root.status.batteryPercent}% · ${I18n.t(root.status.batteryCharging ? "заряжается" : "разрядка")} · ${root.sleepLabel(root.status.sleepCode)} · ${root.status.reportRate} ${I18n.t("Гц")}` : "—"
+                color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
             }
         }
     }
 
-    SettingRow {
-        label: I18n.t("Версия")
+    SettingsSection {
+        SectionHeader {
+            first: true
+            text: I18n.t("Приложение")
+        }
 
-        Text {
-            text: I18n.appVersion || "—"
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
+        SettingRow {
+            first: true
+            label: I18n.t("Язык интерфейса")
+            description: I18n.t("Применяется сразу, без перезапуска.")
+
+            CsSegmentedButtons {
+                options: [
+                    { value: "ru", text: I18n.t("Русский") },
+                    { value: "en", text: "English" }
+                ]
+                value: I18n.language
+                onSelected: v => {
+                    I18n.setLanguage(v);
+                    AppState.toast(I18n.t("Язык интерфейса изменён"));
+                }
+            }
+        }
+
+        SettingRow {
+            label: I18n.t("Демон")
+            description: I18n.t("Один процесс владеет устройством и питает окно.")
+
+            RowLayout {
+                spacing: Tokens.spacing.small
+
+                Rectangle {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: Tokens.padding.extraSmall
+                    implicitHeight: implicitWidth
+                    radius: Tokens.rounding.full
+                    color: AppState.connected ? Colours.colours.primary : Colours.colours.error
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: AppState.connected ? I18n.t("Подключён") : I18n.t("Нет связи")
+                    color: Colours.colours.onSurface
+                    font: Tokens.font.body.small
+                }
+            }
+        }
+
+        SettingRow {
+            label: I18n.t("Версия")
+
+            Text {
+                text: I18n.appVersion || "—"
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+            }
+        }
+
+        SettingRow {
+            label: I18n.t("Сокет")
+
+            Text {
+                text: DaemonClient.socketPath
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+            }
+        }
+
+        SettingRow {
+            last: true
+            label: I18n.t("Настройки")
+
+            Text {
+                text: root.configPath
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+            }
         }
     }
 
-    SettingRow {
-        label: I18n.t("Сокет")
-
-        Text {
-            text: DaemonClient.socketPath
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
+    SettingsSection {
+        SectionHeader {
+            first: true
+            text: I18n.t("Резервные копии EEPROM")
         }
-    }
 
-    SettingRow {
-        last: true
-        label: I18n.t("Настройки")
+        SettingRow {
+            first: true
+            label: I18n.t("Сохранить резервную копию EEPROM")
+            description: I18n.t("Записывает полный проверенный снимок 256 байт в ~/.local/state/compx-delta/")
 
-        Text {
-            text: root.configPath
-            color: Colours.colours.onSurfaceVariant
-            font: Tokens.font.body.small
+            CsButton {
+                text: I18n.t("Сохранить дамп")
+                icon: "save"
+                tonal: true
+                enabled: root.ready && !AppState.busy
+                onClicked: AppState.backup()
+            }
         }
-    }
 
-    SectionHeader {
-        text: I18n.t("Резервные копии EEPROM")
-    }
+        SettingRow {
+            last: true
+            label: I18n.t("Восстановить заводской дамп")
+            description: I18n.t("Все параметры сенсора, DPI, частоты опроса и кнопок будут возвращены к эталонному заводскому дампу")
 
-    SettingRow {
-        first: true
-        label: I18n.t("Сохранить резервную копию EEPROM")
-        description: I18n.t("Записывает полный проверенный снимок 256 байт в ~/.local/state/compx-delta/")
-
-        CsButton {
-            text: I18n.t("Сохранить дамп")
-            icon: "save"
-            tonal: true
-            enabled: root.ready && !AppState.busy
-            onClicked: AppState.backup()
-        }
-    }
-
-    SettingRow {
-        last: true
-        label: I18n.t("Восстановить заводской дамп")
-        description: I18n.t("Все параметры сенсора, DPI, частоты опроса и кнопок будут возвращены к эталонному заводскому дампу")
-
-        CsButton {
-            text: I18n.t("Восстановить")
-            icon: "restore"
-            danger: true
-            enabled: root.ready && !AppState.busy
-            onClicked: {
-                if (root.status.factoryAvailable === false)
-                    AppState.toast(I18n.t("Заводской дамп не найден: ") + "eeprom-factory-20261023.bin", true);
-                else
-                    root.confirmRestore = true;
+            CsButton {
+                text: I18n.t("Восстановить")
+                icon: "restore"
+                danger: true
+                enabled: root.ready && !AppState.busy
+                onClicked: {
+                    if (root.status.factoryAvailable === false)
+                        AppState.toast(I18n.t("Заводской дамп не найден: ") + "eeprom-factory-20261023.bin", true);
+                    else
+                        root.confirmRestore = true;
+                }
             }
         }
     }
