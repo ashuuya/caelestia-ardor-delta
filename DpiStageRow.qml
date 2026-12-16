@@ -83,7 +83,7 @@ Rectangle {
             }
 
             RowLayout {
-                spacing: Tokens.spacing.small
+                spacing: Tokens.spacing.extraSmall
 
                 Item {
                     id: minusButton
@@ -149,7 +149,7 @@ Rectangle {
                 Rectangle {
                     id: valueBox
 
-                    implicitWidth: Tokens.font.body.medium.pointSize * 3
+                    implicitWidth: Tokens.font.body.medium.pointSize * 4.5
                     implicitHeight: plusButton.implicitHeight
                     radius: Tokens.rounding.extraSmall
                     color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
@@ -158,6 +158,8 @@ Rectangle {
                         id: valueInput
 
                         anchors.fill: parent
+                        anchors.leftMargin: Tokens.padding.medium
+                        anchors.rightMargin: Tokens.padding.medium
                         horizontalAlignment: TextInput.AlignHCenter
                         verticalAlignment: TextInput.AlignVCenter
                         color: Colours.colours.onSurface
