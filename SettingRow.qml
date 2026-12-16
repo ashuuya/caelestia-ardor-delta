@@ -56,8 +56,11 @@ Rectangle {
     signal clicked()
 
     readonly property Item controlItem: slot.children.length > 0 ? slot.children[0] : null
-    readonly property bool stacked: root.width < Tokens.font.body.medium.pointSize * 44
-        || (text.implicitWidth + slot.implicitWidth + Tokens.spacing.medium > root.width - Tokens.padding.largeIncreased * 2)
+    readonly property real availableWidth: Math.max(0, root.width - Tokens.padding.largeIncreased * 2)
+    readonly property real minTextWidth: Math.min(text.implicitWidth, Math.max(Tokens.font.body.medium.pointSize * 10, root.availableWidth * 0.35))
+    // Side by side while the control fits next to a readable label; otherwise
+    // the control moves to its own line and keeps the right edge.
+    readonly property bool stacked: slot.implicitWidth + Tokens.spacing.medium + root.minTextWidth > root.availableWidth
 
     GridLayout {
         id: layout
@@ -107,7 +110,7 @@ Rectangle {
             readonly property bool stretch: root.controlItem !== null && root.controlItem["fillWidth"] === true
             Layout.column: root.stacked ? 0 : 1
             Layout.row: root.stacked ? 1 : 0
-            Layout.fillWidth: root.stacked && slot.stretch
+            Layout.fillWidth: root.stacked
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: root.controlItem ? root.controlItem.implicitWidth : 0
             implicitHeight: root.controlItem ? root.controlItem.implicitHeight : 0

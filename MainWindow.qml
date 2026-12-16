@@ -17,6 +17,9 @@ FloatingWindow {
     readonly property int contentMax: Tokens.sizes.nexus.maxContentWidth
     readonly property color blobColour: Colours.layer(Colours.colours.surfaceContainerLow, 1)
     property string page: "sensor"
+    function shortConnection(label) {
+        return String(label || "").replace(/\s*\([^)]*\)/g, "");
+    }
     readonly property var statusText: {
         if (AppState.loading && !AppState.live)
             return I18n.t("Опрос…");
@@ -25,7 +28,7 @@ FloatingWindow {
         if (!AppState.live)
             return I18n.t("Нет связи");
         const s = AppState.status;
-        return `${s.connection} · ${s.batteryPercent}%`;
+        return `${win.shortConnection(s.connection)} · ${s.batteryPercent}%`;
     }
 
     signal quitRequested()
@@ -253,7 +256,7 @@ FloatingWindow {
                             const active = (s.dpiStages || [])[s.currentDpiStage || 0] || 0;
                             return [
                                 `${s.batteryPercent}% · ${s.batteryMv} ${I18n.t("мВ")}${s.batteryCharging ? " · " + I18n.t("зарядка") : ""}`,
-                                `${s.connection} · ${s.reportRate} ${I18n.t("Гц")} · ${active} DPI`,
+                                `${win.shortConnection(s.connection)} · ${s.reportRate} ${I18n.t("Гц")} · ${active} DPI`,
                                 `${I18n.t("Прошивка")} ${s.firmware}`,
                                 `${s.hidrawPath.split("/").pop()} · PID ${s.usbPid}`
                             ].join("\n");

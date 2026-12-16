@@ -127,7 +127,8 @@ PageScroll {
             label: I18n.t("Пресеты DPI")
             description: I18n.t("Быстрая подстановка в активную ступень")
 
-            Row {
+            Flow {
+                property bool fillWidth: true
                 spacing: Tokens.spacing.extraSmall
                 width: implicitWidth
 

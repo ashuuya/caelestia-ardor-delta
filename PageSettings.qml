@@ -46,7 +46,7 @@ PageScroll {
             label: I18n.t("Связь и узел")
 
             Text {
-                text: root.ready ? `${root.status.connection} · ${root.status.hidrawPath}` : "—"
+                text: root.ready ? `${String(root.status.connection).replace(/\s*\([^)]*\)/g, "")} · ${root.status.hidrawPath}` : "—"
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
             }

@@ -26,7 +26,7 @@ Item {
 
     signal selected(string value)
 
-    property bool fillWidth: false
+    property bool fillWidth: true
     readonly property real segmentHeight: Tokens.padding.extraLarge + Tokens.padding.largeIncreased
     implicitWidth: flow.implicitWidth
     implicitHeight: flow.height
