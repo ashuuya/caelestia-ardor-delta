@@ -35,10 +35,6 @@ Item {
     Component.onCompleted: attachOverlay()
     onOpenChanged: if (open) attachOverlay()
 
-    // Every dialog closes through this signal; keep `open` in sync so the
-    // backdrop click and the close button actually dismiss the modal.
-    onClosed: root.open = false
-
     Rectangle {
         anchors.fill: parent
         color: Qt.alpha(root.pal.colours.scrim, 0.45)

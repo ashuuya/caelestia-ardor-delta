@@ -74,10 +74,11 @@ Rectangle {
         id: stateLayer
 
         anchors.fill: parent
+        radius: root.radius
         enabled: root.enabled
         opacity: root.stateLayerOpacity
-        color: root.primary ? root.pal.colours.onPrimary : root.danger ? root.pal.colours.onError : root.tonal ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurface
         shapeMorph: root.radiusMorph
+        color: root.primary ? root.pal.colours.onPrimary : root.danger ? root.pal.colours.onError : root.tonal ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurface
         onClicked: root.clicked()
     }
 

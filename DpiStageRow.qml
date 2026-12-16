@@ -88,7 +88,7 @@ Rectangle {
                 Item {
                     id: minusButton
 
-                    readonly property real contentHeight: minusIcon.implicitHeight + Tokens.padding.extraSmall * 2
+                    readonly property real contentHeight: Tokens.font.body.medium.pointSize * 2
                     implicitWidth: implicitHeight
                     implicitHeight: contentHeight % 2 !== 0 ? contentHeight + 1 : contentHeight
                     opacity: root.dpi > 50 ? 1 : 0.38
@@ -149,7 +149,7 @@ Rectangle {
                 Rectangle {
                     id: valueBox
 
-                    implicitWidth: Tokens.font.body.medium.pointSize * 4.5
+                    implicitWidth: Tokens.font.body.medium.pointSize * 3
                     implicitHeight: plusButton.implicitHeight
                     radius: Tokens.rounding.extraSmall
                     color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
@@ -186,7 +186,7 @@ Rectangle {
                 Item {
                     id: plusButton
 
-                    readonly property real contentHeight: plusIcon.implicitHeight + Tokens.padding.extraSmall * 2
+                    readonly property real contentHeight: Tokens.font.body.medium.pointSize * 2
                     implicitWidth: implicitHeight
                     implicitHeight: contentHeight % 2 !== 0 ? contentHeight + 1 : contentHeight
                     opacity: root.dpi < 30000 ? 1 : 0.38

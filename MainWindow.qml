@@ -132,6 +132,7 @@ FloatingWindow {
             id: closeLayer
 
             anchors.fill: parent
+            radius: Tokens.rounding.full
             color: closeLayer.containsMouse ? Colours.colours.error : Colours.colours.onSurfaceVariant
             stateOpacity: 0
             onClicked: win.hideWindow()

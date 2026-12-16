@@ -76,6 +76,8 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
+                renderType: Text.NativeRendering
+                textFormat: Text.PlainText
                 text: root.label
                 color: Colours.colours.onSurface
                 font: Tokens.font.body.small
