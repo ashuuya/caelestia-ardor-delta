@@ -3,6 +3,7 @@
 // Buttons page: button assignments with the mandatory left-click guard.
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import QtQuick.Layouts
 import Caelestia.Config
 

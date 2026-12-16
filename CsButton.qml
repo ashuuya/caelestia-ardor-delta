@@ -10,8 +10,8 @@ import "extern/caelestia-palette"
 Rectangle {
     id: root
 
-    readonly property var palette: CaelestiaPalette
-    readonly property bool ready: root.palette.ready
+    readonly property var pal: CaelestiaPalette
+    readonly property bool ready: root.pal.ready
 
     property string text: ""
     property string icon: ""
@@ -37,7 +37,7 @@ Rectangle {
     }
 
     readonly property bool iconOnly: root.text === "" && root.icon !== ""
-    readonly property color contentColor: root.foreground.a > 0 ? root.foreground : root.primary ? root.palette.colours.onPrimary : root.danger ? root.palette.colours.onError : root.tonal ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurface
+    readonly property color contentColor: root.foreground.a > 0 ? root.foreground : root.primary ? root.pal.colours.onPrimary : root.danger ? root.pal.colours.onError : root.tonal ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurface
 
     // Even height and square footprint for icon-only, like Caelestia's IconButton.
     implicitHeight: {
@@ -51,16 +51,16 @@ Rectangle {
         if (!root.ready || root.flat)
             return "transparent";
         if (root.primary)
-            return root.palette.colours.primary;
+            return root.pal.colours.primary;
         if (root.danger)
-            return root.palette.colours.error;
+            return root.pal.colours.error;
         if (root.tonal)
-            return root.palette.layer(root.palette.colours.secondaryContainer, 0);
-        return root.palette.layer(root.palette.colours.surfaceContainerHigh, 0);
+            return root.pal.layer(root.pal.colours.secondaryContainer, 0);
+        return root.pal.layer(root.pal.colours.surfaceContainerHigh, 0);
     }
     opacity: root.enabled ? 1 : 0.4
     border.width: root.activeFocus ? 2 : 0
-    border.color: root.palette.colours.primary
+    border.color: root.pal.colours.primary
 
     Behavior on radius {
         NumberAnimation {
@@ -82,7 +82,7 @@ Rectangle {
         anchors.fill: parent
         enabled: root.enabled
         opacity: root.stateLayerOpacity
-        color: root.primary ? root.palette.colours.onPrimary : root.danger ? root.palette.colours.onError : root.tonal ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurface
+        color: root.primary ? root.pal.colours.onPrimary : root.danger ? root.pal.colours.onError : root.tonal ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurface
         shapeMorph: root.radiusMorph
         onClicked: root.clicked()
     }

@@ -9,13 +9,14 @@
 //            and modules/nexus/common/SliderRow.qml
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import Caelestia.Config
 
 Item {
     id: root
 
-    readonly property var palette: Colours
-    readonly property bool ready: root.palette.ready
+    readonly property var pal: Colours
+    readonly property bool ready: root.pal.ready
     readonly property real trackHeight: Tokens.padding.medium * 2
     readonly property real trackShape: Tokens.rounding.small
     // The track ends facing the handle are nearly square, like the reference.
@@ -138,7 +139,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.activeEnd
         height: root.trackHeight
-        color: root.ready ? root.palette.colours.primary : "transparent"
+        color: root.ready ? root.pal.colours.primary : "transparent"
         radius: root.trackShape
         topRightRadius: root.innerShape
         bottomRightRadius: root.innerShape
@@ -153,7 +154,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(0, root.width - x)
         height: root.trackHeight * Math.min(capOpacity * 2, 1)
-        color: root.ready ? root.palette.colours.secondaryContainer : "transparent"
+        color: root.ready ? root.pal.colours.secondaryContainer : "transparent"
         radius: root.trackShape
         topLeftRadius: root.innerShape
         bottomLeftRadius: root.innerShape
@@ -168,7 +169,7 @@ Item {
         implicitHeight: Tokens.padding.extraSmall * inactiveTrack.capOpacity
         opacity: inactiveTrack.capOpacity
         radius: Tokens.rounding.full
-        color: root.ready ? root.palette.colours.primary : "transparent"
+        color: root.ready ? root.pal.colours.primary : "transparent"
     }
 
     // Stop indicators sit on either track part. The first and last stops land on
@@ -193,7 +194,7 @@ Item {
             height: width
             radius: Tokens.rounding.full
             visible: root.showStops && stop.index > 0 && stop.index < root.stops.length - 1 && (stop.center <= root.activeEnd - root.stopSize / 2 || stop.center >= root.inactiveStart + root.stopSize / 2)
-            color: stop.center <= root.handleX ? root.palette.colours.onPrimary : root.palette.colours.onSecondaryContainer
+            color: stop.center <= root.handleX ? root.pal.colours.onPrimary : root.pal.colours.onSecondaryContainer
         }
     }
 
@@ -205,7 +206,7 @@ Item {
         width: root.handleWidth
         height: root.handleHeight
         radius: Tokens.rounding.full
-        color: root.ready ? root.palette.colours.primary : "transparent"
+        color: root.ready ? root.pal.colours.primary : "transparent"
 
         Behavior on height {
             NumberAnimation {

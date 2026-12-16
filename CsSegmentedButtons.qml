@@ -6,14 +6,15 @@
 // a pill; the group hugs its labels.
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import QtQuick.Layouts
 import Caelestia.Config
 
 Row {
     id: root
 
-    readonly property var palette: Colours
-    readonly property bool ready: root.palette.ready
+    readonly property var pal: Colours
+    readonly property bool ready: root.pal.ready
     readonly property real gap: Tokens.padding.extraSmall / 2
     readonly property int duration: Tokens.anim.durations.expressiveFastEffects
     readonly property int count: Math.max(1, root.options.length)
@@ -64,7 +65,7 @@ Row {
             readonly property real outer: segment.height / 2
             readonly property real inner: Tokens.rounding.small
             property real corner: segment.current ? segment.outer : segment.inner
-            readonly property color content: !root.ready ? "transparent" : segment.current ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
+            readonly property color content: !root.ready ? "transparent" : segment.current ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurfaceVariant
 
             width: labelRow.implicitWidth + Tokens.padding.medium * 2
             height: root.height
@@ -73,9 +74,9 @@ Row {
             topRightRadius: segment.last ? segment.outer : segment.corner
             bottomLeftRadius: segment.first ? segment.outer : segment.corner
             bottomRightRadius: segment.last ? segment.outer : segment.corner
-            color: !root.ready ? "transparent" : segment.current ? root.palette.colours.secondaryContainer : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
+            color: !root.ready ? "transparent" : segment.current ? root.pal.colours.secondaryContainer : root.pal.layer(root.pal.colours.surfaceContainerHigh, 1)
             border.width: root.activeFocus && root.focusIndex === segment.index ? 2 : 0
-            border.color: root.palette.colours.primary
+            border.color: root.pal.colours.primary
 
             Behavior on corner {
                 NumberAnimation {

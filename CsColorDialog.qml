@@ -3,6 +3,7 @@
 // DPI stage colour picker: palette swatches plus an exact #RRGGBB field.
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import QtQuick.Layouts
 import Caelestia.Config
 

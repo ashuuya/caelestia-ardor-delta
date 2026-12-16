@@ -11,14 +11,14 @@ import Caelestia.Config
 Rectangle {
     id: root
 
-    readonly property var palette: Colours
+    readonly property var pal: Colours
     readonly property bool floating: input.activeFocus || input.text !== ""
 
     property alias text: input.text
     property string placeholder: ""
     property bool password: false
     property bool readOnly: false
-    property color notch: root.palette.ready ? root.palette.layer(root.palette.colours.surfaceContainerLow, 1) : "transparent"
+    property color notch: root.pal.ready ? root.pal.layer(root.pal.colours.surfaceContainerLow, 1) : "transparent"
     signal accepted()
     signal edited()
     signal editingFinished()
@@ -28,7 +28,7 @@ Rectangle {
     radius: Tokens.rounding.small
     color: "transparent"
     border.width: input.activeFocus ? 2 : 1
-    border.color: input.activeFocus ? root.palette.colours.primary : root.palette.colours.outline
+    border.color: input.activeFocus ? root.pal.colours.primary : root.pal.colours.outline
 
     Behavior on border.width {
         NumberAnimation {
@@ -55,9 +55,9 @@ Rectangle {
         anchors.leftMargin: Tokens.padding.large
         anchors.rightMargin: Tokens.padding.large
         verticalAlignment: TextInput.AlignVCenter
-        color: root.palette.colours.onSurface
-        selectionColor: root.palette.colours.primary
-        selectedTextColor: root.palette.colours.onPrimary
+        color: root.pal.colours.onSurface
+        selectionColor: root.pal.colours.primary
+        selectedTextColor: root.pal.colours.onPrimary
         font: Tokens.font.body.medium
         readOnly: root.readOnly
         echoMode: root.password ? TextInput.Password : TextInput.Normal
@@ -82,7 +82,7 @@ Rectangle {
         x: Tokens.padding.large
         y: root.floating ? -implicitHeight / 2 : (parent.height - implicitHeight) / 2
         text: root.placeholder
-        color: input.activeFocus ? root.palette.colours.primary : root.palette.colours.onSurfaceVariant
+        color: input.activeFocus ? root.pal.colours.primary : root.pal.colours.onSurfaceVariant
         font: root.floating ? Tokens.font.label.small : Tokens.font.body.medium
 
         Behavior on y {

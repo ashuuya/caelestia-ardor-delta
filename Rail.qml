@@ -3,6 +3,7 @@
 // Navigation rail: device identity and status on top, sections below.
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import QtQuick.Layouts
 import Quickshell
 import Caelestia.Config

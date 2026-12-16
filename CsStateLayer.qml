@@ -4,6 +4,7 @@
 // rounded shape. Behaviour mirrors Caelestia's components/StateLayer.qml.
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import QtQuick.Shapes
 import Caelestia.Config
 import "extern/caelestia-palette"
@@ -11,10 +12,10 @@ import "extern/caelestia-palette"
 MouseArea {
     id: root
 
-    readonly property var palette: CaelestiaPalette
+    readonly property var pal: CaelestiaPalette
 
-    property color color: root.palette.colours.onSurface
-    property real radius: parent && parent.radius !== undefined ? parent.radius : 0
+    property color color: root.pal.colours.onSurface
+    property real radius: 0
     // Split and connected shapes need corners that differ, like Caelestia's StateLayer.
     property real topLeftRadius: root.radius
     property real topRightRadius: root.radius

@@ -3,6 +3,7 @@
 // Sensor page: polling rate, lift-off distance, DPI stages and motion processing.
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import QtQuick.Layouts
 import Caelestia.Config
 

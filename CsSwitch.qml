@@ -4,6 +4,7 @@
 // page; the thumb follows `shown` so a click never breaks the model binding.
 
 import QtQuick
+pragma ComponentBehavior: Bound
 import Caelestia.Config
 
 Item {
@@ -11,11 +12,9 @@ Item {
 
     property bool checked: false
     property bool shown: checked
-    property bool enabled: true
     signal toggled(bool value)
 
     readonly property bool pressed: area.pressed
-    readonly property var palette: Colours
 
     implicitWidth: track.implicitWidth
     implicitHeight: track.implicitHeight

@@ -9,14 +9,14 @@ import Caelestia.Config
 Item {
     id: root
 
-    readonly property var palette: Colours
+    readonly property var pal: Colours
 
     default property alias content: body.data
     property string title: ""
     property bool open: false
     // Dialogs that carry a connected list sit on the page surface; alerts keep
     // the raised surface.
-    property color cardColor: root.palette.ready ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 0) : "transparent"
+    property color cardColor: root.pal.ready ? root.pal.layer(root.pal.colours.surfaceContainerHigh, 0) : "transparent"
     signal closed()
 
     visible: open
@@ -41,7 +41,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(root.palette.colours.scrim, 0.45)
+        color: Qt.alpha(root.pal.colours.scrim, 0.45)
 
         MouseArea {
             anchors.fill: parent
@@ -77,7 +77,7 @@ Item {
                 Text {
                     width: parent.width - closeButton.width - Tokens.spacing.small
                     text: root.title
-                    color: root.palette.colours.onSurface
+                    color: root.pal.colours.onSurface
                     font: Tokens.font.title.medium
                     elide: Text.ElideRight
                 }
