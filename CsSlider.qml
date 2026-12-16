@@ -27,8 +27,9 @@ Item {
     // The handle travels between the edge gaps; the track itself spans the
     // whole width.
     readonly property real travel: Math.max(0, root.width - root.handleWidth - root.edgeGap * 2)
-    // The only animated value: the track and handle are plain bindings of it.
-    property real shownFraction: root.fractionOf(root.shownValue)
+    // The only animated value: starts at 0 and is bound to the model after
+    // the component appears, so the fill grows to its value like StyledSlider.
+    property real shownFraction: 0
     readonly property real handleX: root.edgeGap + root.shownFraction * root.travel
     readonly property real activeEnd: Math.max(0, root.handleX - root.edgeGap)
     readonly property real inactiveStart: Math.min(root.width, root.handleX + root.handleWidth + root.edgeGap)
@@ -85,15 +86,18 @@ Item {
     }
 
     onValueChanged: root.shownValue = root.value
-    Component.onCompleted: Qt.callLater(() => root.animate = true)
+    Component.onCompleted: Qt.callLater(() => {
+        root.animate = true;
+        root.shownFraction = Qt.binding(() => root.fractionOf(root.shownValue));
+    })
 
     // One animation fills the value; the handle and the remaining track follow
     // it, so the track ends never move.
     Behavior on shownFraction {
         enabled: !dragArea.pressed && root.animate
         NumberAnimation {
-            duration: Tokens.anim.durations.expressiveFastEffects
-            easing: Tokens.anim.expressiveFastEffects
+            duration: Tokens.anim.durations.expressiveDefaultSpatial
+            easing: Tokens.anim.expressiveDefaultSpatial
         }
     }
 
