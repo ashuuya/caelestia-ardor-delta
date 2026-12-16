@@ -30,14 +30,6 @@ Rectangle {
     bottomLeftRadius: root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
     bottomRightRadius: root.bottomLeftRadius
 
-    function commitText(text) {
-        const n = Number(String(text).replace(/[^0-9]/g, ""));
-        if (!isFinite(n) || n <= 0)
-            return;
-        const snapped = Math.max(50, Math.min(30000, Math.round(n / 50) * 50));
-        root.dpiCommitted(snapped);
-    }
-
     ColumnLayout {
         id: layout
 
@@ -83,14 +75,41 @@ Rectangle {
                 }
             }
 
-            CsTextField {
-                Layout.preferredWidth: Tokens.font.body.medium.pointSize * 6
-                text: String(root.dpi)
-                placeholder: "DPI"
-                notch: root.color
-                onEdited: root.edited()
-                onAccepted: root.commitText(text)
-                onEditingFinished: root.commitText(text)
+            RowLayout {
+                spacing: Tokens.spacing.extraSmall
+
+                CsButton {
+                    icon: "remove"
+                    tonal: true
+                    enabled: root.dpi > 50
+                    implicitWidth: implicitHeight
+                    onClicked: root.dpiCommitted(Math.max(50, root.dpi - 50))
+                }
+
+                Rectangle {
+                    implicitWidth: Math.max(Tokens.font.body.medium.pointSize * 4, valueText.implicitWidth + Tokens.padding.medium * 2)
+                    implicitHeight: plusButton.implicitHeight
+                    radius: Tokens.rounding.full
+                    color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+
+                    Text {
+                        id: valueText
+
+                        anchors.centerIn: parent
+                        text: String(root.dpi)
+                        color: Colours.colours.onSurface
+                        font: Tokens.font.label.medium
+                    }
+                }
+
+                CsButton {
+                    id: plusButton
+                    icon: "add"
+                    tonal: true
+                    enabled: root.dpi < 30000
+                    implicitWidth: implicitHeight
+                    onClicked: root.dpiCommitted(Math.min(30000, root.dpi + 50))
+                }
             }
         }
 
