@@ -336,7 +336,7 @@ public:
                 if (member == QStringLiteral("GetGroupProperties")) {
                     QDBusArgument arr;
                     arr.beginArray(QDBusArgument::ArrayType);
-                    for (int id : message.arguments().value(0).value<QList<int>>()) {
+                    for (int id : qdbus_cast<QList<int>>(message.arguments().value(0))) {
                         if (!m_nodes.contains(id))
                             continue;
                         arr.beginStructure();
