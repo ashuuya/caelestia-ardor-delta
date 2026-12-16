@@ -16,6 +16,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QThread>
+#include <QStandardPaths>
 #include <unistd.h>
 
 int runTray(QCoreApplication &app, const QStringList &args);
@@ -136,7 +137,11 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     QStringList args = app.arguments().mid(1);
     if (args.isEmpty() || args.first() == QStringLiteral("gui")) {
-        fprintf(stderr, "Окно открывается командой caelestia-ardor-delta\n");
+        const QString exe = QStandardPaths::findExecutable(QStringLiteral("caelestia-ardor-delta"));
+        if (exe.isEmpty() || !QProcess::startDetached(exe, {})) {
+            fprintf(stderr, "Не удалось запустить окно Ardor Delta\n");
+            return 1;
+        }
         return 0;
     }
     const QString cmd = args.takeFirst();
