@@ -55,7 +55,9 @@ Rectangle {
 
     signal clicked()
 
-    readonly property bool stacked: slot.implicitWidth > Math.max(Tokens.font.body.medium.pointSize * 12, root.width * 0.45)
+    readonly property Item controlItem: slot.children.length > 0 ? slot.children[0] : null
+    readonly property bool stacked: root.width < Tokens.font.body.medium.pointSize * 44
+        || (text.implicitWidth + slot.implicitWidth + Tokens.spacing.medium > root.width - Tokens.padding.largeIncreased * 2)
 
     GridLayout {
         id: layout
@@ -102,12 +104,29 @@ Rectangle {
         Item {
             id: slot
 
+            readonly property bool stretch: root.controlItem !== null && root.controlItem["fillWidth"] === true
             Layout.column: root.stacked ? 0 : 1
             Layout.row: root.stacked ? 1 : 0
-            Layout.fillWidth: root.stacked
+            Layout.fillWidth: root.stacked && slot.stretch
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: children.length > 0 ? children[0].implicitWidth : 0
-            implicitHeight: children.length > 0 ? children[0].implicitHeight : 0
+            implicitWidth: root.controlItem ? root.controlItem.implicitWidth : 0
+            implicitHeight: root.controlItem ? root.controlItem.implicitHeight : 0
+
+            Binding {
+                target: root.controlItem
+                property: "width"
+                value: root.stacked && slot.stretch ? slot.width : Math.min(root.controlItem ? root.controlItem.implicitWidth : 0, slot.width)
+                when: root.controlItem !== null && (root.stacked || root.controlItem.implicitWidth > slot.width)
+                restoreMode: Binding.RestoreBindingOrValue
+            }
+
+            Binding {
+                target: root.controlItem
+                property: "x"
+                value: root.stacked && !slot.stretch && root.controlItem ? Math.max(0, slot.width - root.controlItem.width) : 0
+                when: root.stacked && root.controlItem !== null && !slot.stretch
+                restoreMode: Binding.RestoreBindingOrValue
+            }
         }
     }
 }

@@ -37,7 +37,7 @@ FloatingWindow {
     readonly property int naturalWidth: Math.round(win.naturalHeight * Tokens.sizes.nexus.ratio)
     implicitWidth: win.naturalWidth
     implicitHeight: win.naturalHeight
-    minimumSize: Qt.size(Tokens.sizes.nexus.minWidth, Tokens.sizes.nexus.minHeight)
+    minimumSize: Qt.size(800, 500)
     color: Colours.ready ? Colours.layer(Colours.colours.surface, 0) : "transparent"
     visible: true
 

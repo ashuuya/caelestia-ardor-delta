@@ -10,7 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick.Layouts
 import Caelestia.Config
 
-Row {
+Item {
     id: root
 
     readonly property var pal: Colours
@@ -26,9 +26,12 @@ Row {
 
     signal selected(string value)
 
-    height: Tokens.padding.extraLarge + Tokens.padding.largeIncreased
+    property bool fillWidth: false
+    readonly property real segmentHeight: Tokens.padding.extraLarge + Tokens.padding.largeIncreased
+    implicitWidth: flow.implicitWidth
+    implicitHeight: flow.height
     width: implicitWidth
-    spacing: root.gap
+    height: implicitHeight
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: root.visible && root.enabled
 
@@ -48,95 +51,103 @@ Row {
         }
     }
 
-    Repeater {
-        model: root.options
+    Flow {
+        id: flow
 
-        delegate: Rectangle {
-            id: segment
+        width: root.width
+        spacing: root.gap
+        height: childrenRect.height
 
-            required property var modelData
-            required property int index
+        Repeater {
+            model: root.options
 
-            readonly property bool current: root.value === segment.modelData.value
-            readonly property bool first: segment.index === 0
-            readonly property bool last: segment.index === root.count - 1
-            // Connected groups keep the outer ends round and the inner corners
-            // square; only the selected segment becomes a full pill.
-            readonly property real outer: segment.height / 2
-            readonly property real inner: Tokens.rounding.small
-            property real corner: segment.current ? segment.outer : segment.inner
-            readonly property color content: !root.ready ? "transparent" : segment.current ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurfaceVariant
+            delegate: Rectangle {
+                id: segment
 
-            width: labelRow.implicitWidth + Tokens.padding.medium * 2
-            height: root.height
-            radius: segment.corner
-            topLeftRadius: segment.first ? segment.outer : segment.corner
-            topRightRadius: segment.last ? segment.outer : segment.corner
-            bottomLeftRadius: segment.first ? segment.outer : segment.corner
-            bottomRightRadius: segment.last ? segment.outer : segment.corner
-            color: !root.ready ? "transparent" : segment.current ? root.pal.colours.secondaryContainer : root.pal.layer(root.pal.colours.surfaceContainerHigh, 1)
+                required property var modelData
+                required property int index
 
-            Behavior on corner {
-                NumberAnimation {
-                    duration: root.duration
-                    easing: Tokens.anim.expressiveFastSpatial
-                }
-            }
+                readonly property bool current: root.value === segment.modelData.value
+                readonly property bool first: segment.index === 0
+                readonly property bool last: segment.index === root.count - 1
+                // Connected groups keep the outer ends round and the inner corners
+                // square; only the selected segment becomes a full pill.
+                readonly property real outer: segment.height / 2
+                readonly property real inner: Tokens.rounding.small
+                property real corner: segment.current ? segment.outer : segment.inner
+                readonly property color content: !root.ready ? "transparent" : segment.current ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurfaceVariant
 
-            Behavior on color {
-                ColorAnimation {
-                    duration: root.duration
-                    easing: Tokens.anim.standard
-                }
-            }
-
-            CsStateLayer {
-                id: stateLayer
-
-                anchors.fill: parent
+                width: labelRow.implicitWidth + Tokens.padding.small * 2
+                height: root.segmentHeight
                 radius: segment.corner
-                topLeftRadius: segment.topLeftRadius
-                topRightRadius: segment.topRightRadius
-                bottomLeftRadius: segment.bottomLeftRadius
-                bottomRightRadius: segment.bottomRightRadius
-                color: segment.content
-                onClicked: {
-                    root.focusIndex = segment.index;
-                    root.forceActiveFocus();
-                    root.selected(segment.modelData.value);
-                }
-            }
+                topLeftRadius: segment.first ? segment.outer : segment.corner
+                topRightRadius: segment.last ? segment.outer : segment.corner
+                bottomLeftRadius: segment.first ? segment.outer : segment.corner
+                bottomRightRadius: segment.last ? segment.outer : segment.corner
+                color: !root.ready ? "transparent" : segment.current ? root.pal.colours.secondaryContainer : root.pal.layer(root.pal.colours.surfaceContainerHigh, 1)
 
-            RowLayout {
-                id: labelRow
-
-                anchors.centerIn: parent
-                spacing: Tokens.spacing.small
-
-                CsIcon {
-                    Layout.alignment: Qt.AlignVCenter
-                    visible: segment.modelData.icon !== undefined && segment.modelData.icon !== ""
-                    text: segment.modelData.icon ?? ""
-                    color: segment.content
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: root.duration
-                            easing: Tokens.anim.standard
-                        }
+                Behavior on corner {
+                    NumberAnimation {
+                        duration: root.duration
+                        easing: Tokens.anim.expressiveFastSpatial
                     }
                 }
 
-                Text {
-                    Layout.alignment: Qt.AlignVCenter
-                    text: segment.modelData.text
-                    font: Tokens.font.label.medium
-                    color: segment.content
+                Behavior on color {
+                    ColorAnimation {
+                        duration: root.duration
+                        easing: Tokens.anim.standard
+                    }
+                }
 
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: root.duration
-                            easing: Tokens.anim.standard
+                CsStateLayer {
+                    id: stateLayer
+
+                    anchors.fill: parent
+                    radius: segment.corner
+                    topLeftRadius: segment.topLeftRadius
+                    topRightRadius: segment.topRightRadius
+                    bottomLeftRadius: segment.bottomLeftRadius
+                    bottomRightRadius: segment.bottomRightRadius
+                    color: segment.content
+                    onClicked: {
+                        root.focusIndex = segment.index;
+                        root.forceActiveFocus();
+                        root.selected(segment.modelData.value);
+                    }
+                }
+
+                RowLayout {
+                    id: labelRow
+
+                    anchors.centerIn: parent
+                    spacing: Tokens.spacing.small
+
+                    CsIcon {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: segment.modelData.icon !== undefined && segment.modelData.icon !== ""
+                        text: segment.modelData.icon ?? ""
+                        color: segment.content
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: root.duration
+                                easing: Tokens.anim.standard
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: segment.modelData.text
+                        font: Tokens.font.label.medium
+                        color: segment.content
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: root.duration
+                                easing: Tokens.anim.standard
+                            }
                         }
                     }
                 }
