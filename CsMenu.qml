@@ -49,10 +49,7 @@ MouseArea {
     }
 
     function updateAnchors(): void {
-        if (!root.attachTo || !root.parent)
-            return;
-        const offset = root.scroller ? root.scroller.contentX + root.scroller.contentY : -1;
-        if (offset < 0)
+        if (!root.attachTo || !root.parent || !root.scroller)
             return;
         root.anchorTopLeft = root.attachTo.mapToItem(root.parent, 0, 0);
         root.anchorBottomRight = root.attachTo.mapToItem(root.parent, root.attachTo.width, root.attachTo.height);
