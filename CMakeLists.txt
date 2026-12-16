@@ -10,6 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 add_executable(caelestia-ardor-deltad daemon/main.cpp daemon/Protocol.cpp)
+target_compile_definitions(caelestia-ardor-deltad PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
 target_include_directories(caelestia-ardor-deltad PRIVATE daemon)
 target_link_libraries(caelestia-ardor-deltad PRIVATE Qt6::Core Qt6::Network)
 

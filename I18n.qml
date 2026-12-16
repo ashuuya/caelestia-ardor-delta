@@ -13,6 +13,7 @@ Singleton {
     id: root
 
     property string language: "ru"
+    property string appVersion: ""
     readonly property bool english: root.language === "en"
     readonly property bool _sorted: { Map.pairs.sort((a, b) => b[0].length - a[0].length); return true; }
 
@@ -37,6 +38,8 @@ Singleton {
 
     function load() {
         DaemonClient.request("settings", {}, (result, err) => {
+            if (result && result.version !== undefined)
+                root.appVersion = String(result.version);
             if (result && (result.language === "ru" || result.language === "en"))
                 root.language = result.language;
         });

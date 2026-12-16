@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Settings page: interface language, device passport and EEPROM backups.
+// Settings page: device passport, application info, language and EEPROM
+// backups, laid out like Caelestia Nexus settings.
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Caelestia.Config
 
 PageScroll {
@@ -13,98 +15,199 @@ PageScroll {
     readonly property bool ready: AppState.live && root.status.reportRate !== undefined
     property bool confirmRestore: false
 
-    SettingsSection {
-        SectionHeader {
-            first: true
-            text: I18n.t("Интерфейс")
+    readonly property string configPath: {
+        const base = Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config");
+        return base + "/ardor-delta/settings.json";
+    }
+
+    function sleepLabel(code) {
+        const map = { 1: "10s", 3: "30s", 6: "1m", 12: "2m", 30: "5m", 60: "10m", 90: "15m", 180: "30m" };
+        return map[code] || (String(code) + "m");
+    }
+
+    SectionHeader {
+        first: true
+        text: I18n.t("Устройство")
+    }
+
+    SettingRow {
+        first: true
+        label: I18n.t("Прошивка")
+
+        Text {
+            text: root.ready ? root.status.firmware : "—"
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
         }
+    }
 
-        SettingRow {
-            first: true
-            last: true
-            label: I18n.t("Язык интерфейса")
-            description: I18n.t("Применяется сразу: окно и меню трея перестраиваются без перезапуска")
+    SettingRow {
+        label: I18n.t("Связь и узел")
 
-            CsSegmentedButtons {
-                options: [
-                    { value: "ru", text: I18n.t("Русский", true) },
-                    { value: "en", text: "English" }
-                ]
-                value: I18n.language
-                onSelected: v => {
-                    if (v !== I18n.language) {
-                        I18n.setLanguage(v);
-                        AppState.toast(I18n.t("Язык интерфейса изменён"));
-                    }
-                }
+        Text {
+            text: root.ready ? `${root.status.connection} · ${root.status.hidrawPath}` : "—"
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+        }
+    }
+
+    SettingRow {
+        label: I18n.t("Идентификаторы")
+
+        Text {
+            text: root.ready ? `3554:${root.status.usbPid.toString(16).padStart(4, "0")} · CID ${root.status.cid} · MID ${root.status.mid}` : "—"
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+        }
+    }
+
+    SettingRow {
+        last: true
+        label: I18n.t("Питание и сон")
+
+        Text {
+            text: root.ready ? `${root.status.batteryPercent}% · ${I18n.t(root.status.batteryCharging ? "заряжается" : "разрядка")} · ${root.sleepLabel(root.status.sleepCode)} · ${root.status.reportRate} ${I18n.t("Гц")}` : "—"
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+        }
+    }
+
+    SectionHeader {
+        text: I18n.t("Приложение")
+    }
+
+    SettingRow {
+        first: true
+        label: I18n.t("Язык интерфейса")
+        description: I18n.t("Применяется сразу, без перезапуска.")
+
+        CsSegmentedButtons {
+            options: [
+                { value: "ru", text: I18n.t("Русский") },
+                { value: "en", text: "English" }
+            ]
+            value: I18n.language
+            onSelected: v => {
+                I18n.setLanguage(v);
+                AppState.toast(I18n.t("Язык интерфейса изменён"));
             }
         }
     }
 
-    SettingsSection {
-        SectionHeader {
-            text: I18n.t("Паспорт устройства")
-        }
+    SettingRow {
+        label: I18n.t("Демон")
+        description: I18n.t("Один процесс владеет устройством и питает окно.")
 
-        SettingRow {
-            first: true
-            label: I18n.t("Аппаратная платформа")
-            description: "Ardor Delta (ARDW-DT3950-WT) · PixArt PAW3950 + Nordic nRF52840"
-        }
+        RowLayout {
+            spacing: Tokens.spacing.small
 
-        SettingRow {
-            label: I18n.t("Интерфейс и прошивка")
-            description: root.ready ? `${root.status.connection} · ${root.status.firmware} · CID ${root.status.cid} · MID ${root.status.mid} · ${root.status.hidrawPath}` : I18n.t("Нет данных")
-        }
+            Rectangle {
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: Tokens.padding.extraSmall
+                implicitHeight: implicitWidth
+                radius: Tokens.rounding.full
+                color: AppState.connected ? Colours.colours.primary : Colours.colours.error
+            }
 
-        SettingRow {
-            last: true
-            label: I18n.t("Состояние питания")
-            description: root.ready ? `${root.status.batteryPercent}% · ${root.status.batteryMv} ` + I18n.t("мВ · ") + I18n.t(root.status.batteryCharging ? "заряжается" : "разрядка") : I18n.t("Нет данных")
+            Text {
+                Layout.alignment: Qt.AlignVCenter
+                text: AppState.connected ? I18n.t("Подключён") : I18n.t("Нет связи")
+                color: Colours.colours.onSurface
+                font: Tokens.font.body.small
+            }
         }
     }
 
-    SettingsSection {
-        SectionHeader {
-            text: I18n.t("Резервные копии EEPROM")
+    SettingRow {
+        label: I18n.t("Версия")
+
+        Text {
+            text: I18n.appVersion || "—"
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
         }
+    }
 
-        SettingRow {
-            first: true
-            label: I18n.t("Сохранить резервную копию EEPROM")
-            description: I18n.t("Записывает полный проверенный снимок 256 байт в ~/.local/state/compx-delta/")
+    SettingRow {
+        label: I18n.t("Сокет")
 
-            CsButton {
-                text: I18n.t("Сохранить дамп")
-                icon: "save"
-                tonal: true
-                enabled: root.ready && !AppState.busy
-                onClicked: AppState.backup()
+        Text {
+            text: DaemonClient.socketPath
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+        }
+    }
+
+    SettingRow {
+        last: true
+        label: I18n.t("Настройки")
+
+        Text {
+            text: root.configPath
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+        }
+    }
+
+    SectionHeader {
+        text: I18n.t("Резервные копии EEPROM")
+    }
+
+    SettingRow {
+        first: true
+        label: I18n.t("Сохранить резервную копию EEPROM")
+        description: I18n.t("Записывает полный проверенный снимок 256 байт в ~/.local/state/compx-delta/")
+
+        CsButton {
+            text: I18n.t("Сохранить дамп")
+            icon: "save"
+            tonal: true
+            enabled: root.ready && !AppState.busy
+            onClicked: AppState.backup()
+        }
+    }
+
+    SettingRow {
+        last: true
+        label: I18n.t("Восстановить заводской дамп")
+        description: I18n.t("Все параметры сенсора, DPI, частоты опроса и кнопок будут возвращены к эталонному заводскому дампу")
+
+        CsButton {
+            text: I18n.t("Восстановить")
+            icon: "restore"
+            danger: true
+            enabled: root.ready && !AppState.busy
+            onClicked: {
+                if (root.status.factoryAvailable === false)
+                    AppState.toast(I18n.t("Заводской дамп не найден: ") + "eeprom-factory-20261023.bin", true);
+                else
+                    root.confirmRestore = true;
             }
         }
+    }
 
-        SettingRow {
-            last: true
-            label: I18n.t("Восстановить заводской дамп")
-            description: I18n.t("Все параметры сенсора, DPI, частоты опроса и кнопок будут возвращены к эталонному заводскому дампу")
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.topMargin: Tokens.spacing.medium
+        implicitHeight: note.implicitHeight + Tokens.padding.large * 2
+        radius: Tokens.rounding.large
+        color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
 
-            CsButton {
-                text: I18n.t("Восстановить")
-                icon: "restore"
-                danger: true
-                enabled: root.ready && !AppState.busy
-                onClicked: {
-                    if (root.status.factoryAvailable === false)
-                        AppState.toast(I18n.t("Заводской дамп не найден: ") + "eeprom-factory-20261023.bin", true);
-                    else
-                        root.confirmRestore = true;
-                }
-            }
+        Text {
+            id: note
+
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.large
+            text: I18n.t("Нативный конфигуратор для Ardor Delta. Демон и окно разделены: закройте окно — мышь продолжит работать.")
+            color: Colours.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+            wrapMode: Text.Wrap
         }
     }
 
     CsDialog {
         id: restoreDialog
+
         open: root.confirmRestore
         title: I18n.t("Восстановить заводские настройки?")
         onClosed: root.confirmRestore = false
@@ -121,7 +224,9 @@ PageScroll {
             width: parent.width
             spacing: Tokens.spacing.small
 
-            Item { Layout.fillWidth: true }
+            Item {
+                Layout.fillWidth: true
+            }
 
             CsButton {
                 text: I18n.t("Отмена")

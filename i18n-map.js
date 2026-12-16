@@ -599,3 +599,4 @@ pairs.push(
 ["Кнопки", "Buttons"],
 ["Назначение кнопок мыши", "Mouse button assignments"]
 );
+pairs.push(["Устройство","Device"],["Приложение","Application"],["Прошивка","Firmware"],["Связь и узел","Link and node"],["Идентификаторы","Identifiers"],["Питание и сон","Power and sleep"],["заряжается","charging"],["Применяется сразу, без перезапуска.","Applies immediately, no restart."],["Русский","Russian"],["Демон","Daemon"],["Один процесс владеет устройством и питает окно.","One process owns the device and feeds the window."],["Подключён","Connected"],["Версия","Version"],["Сокет","Socket"],["Настройки","Config"],["Нативный конфигуратор для Ardor Delta. Демон и окно разделены: закройте окно — мышь продолжит работать.","A native configurator for Ardor Delta. The daemon and the window are separate: close the window and the mouse keeps working."]);

@@ -146,7 +146,9 @@ QJsonObject dispatch(const QJsonObject &req)
             resp[QStringLiteral("result")] = r;
         }
     } else if (method == QStringLiteral("settings")) {
-        resp[QStringLiteral("result")] = loadSettings();
+        QJsonObject settings = loadSettings();
+        settings[QStringLiteral("version")] = QStringLiteral(PROJECT_VERSION);
+        resp[QStringLiteral("result")] = settings;
     } else if (method == QStringLiteral("setting")) {
         QJsonObject settings = loadSettings();
         const QString key = params.value(QStringLiteral("key")).toString();
