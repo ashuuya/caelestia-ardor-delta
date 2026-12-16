@@ -419,7 +419,9 @@ public:
             }
             if (member == QStringLiteral("SecondaryActivate") || member == QStringLiteral("ContextMenu") || member == QStringLiteral("Scroll")) {
                 connection.send(message.createReply());
-                if (member == QStringLiteral("SecondaryActivate"))
+                if (member == QStringLiteral("ContextMenu"))
+                    QTimer::singleShot(0, this, [this]() { poll(false); });
+                else if (member == QStringLiteral("SecondaryActivate"))
                     QTimer::singleShot(0, this, [this]() { poll(true); });
                 return true;
             }
@@ -603,7 +605,6 @@ private:
         addChild(0, MenuNode{0, status, false, {}, {}, false, {}, 0, {}});
         addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
         addChild(0, MenuNode{0, labelRu(QStringLiteral("Открыть Ardor Delta")), true, {}, {}, false, QStringLiteral("open_gui"), 0, {}});
-        addChild(0, MenuNode{0, labelRu(QStringLiteral("Обновить статус")), !m_busy, {}, {}, false, QStringLiteral("refresh"), 0, {}});
         addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
 
         const bool ready = m_connected && !m_asleep && !m_busy;
