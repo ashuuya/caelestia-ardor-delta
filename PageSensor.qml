@@ -127,9 +127,9 @@ PageScroll {
             label: I18n.t("Пресеты DPI")
             description: I18n.t("Быстрая подстановка в активную ступень")
 
-            Flow {
+            Row {
                 spacing: Tokens.spacing.extraSmall
-                width: Tokens.font.body.medium.pointSize * 36
+                width: implicitWidth
 
                 Repeater {
                     model: root.dpiPresets
