@@ -31,6 +31,26 @@
 #include <linux/netlink.h>
 #include <unistd.h>
 
+struct GroupProperty {
+    int id = 0;
+    QVariantMap props;
+};
+QDBusArgument &operator<<(QDBusArgument &a, const GroupProperty &p)
+{
+    a.beginStructure();
+    a << p.id << p.props;
+    a.endStructure();
+    return a;
+}
+const QDBusArgument &operator>>(const QDBusArgument &a, GroupProperty &p)
+{
+    a.beginStructure();
+    a >> p.id >> p.props;
+    a.endStructure();
+    return a;
+}
+Q_DECLARE_METATYPE(GroupProperty)
+
 namespace {
 
 struct TrayIconPixmap {
@@ -39,6 +59,7 @@ struct TrayIconPixmap {
     QByteArray bytes;
 };
 using TrayPixmapList = QList<TrayIconPixmap>;
+
 
 struct TrayToolTip {
     QString iconName;
@@ -335,13 +356,11 @@ public:
                 }
                 if (member == QStringLiteral("GetGroupProperties")) {
                     QDBusArgument arr;
-                    arr.beginArray(QDBusArgument::ArrayType);
+                    arr.beginArray(qMetaTypeId<GroupProperty>());
                     for (int id : qdbus_cast<QList<int>>(message.arguments().value(0))) {
                         if (!m_nodes.contains(id))
                             continue;
-                        arr.beginStructure();
-                        arr << id << propertiesFor(id);
-                        arr.endStructure();
+                        arr << GroupProperty{id, propertiesFor(id)};
                     }
                     arr.endArray();
                     return connection.send(message.createReply(QVariantList{QVariant::fromValue(arr)}));
@@ -860,6 +879,7 @@ int runTray(QCoreApplication &app, const QStringList &args)
     qDBusRegisterMetaType<TrayIconPixmap>();
     qDBusRegisterMetaType<TrayPixmapList>();
     qDBusRegisterMetaType<TrayToolTip>();
+    qDBusRegisterMetaType<GroupProperty>();
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
