@@ -65,58 +65,10 @@ Item {
         }
     }
 
-    Rectangle {
-        id: deviceCard
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: header.bottom
-        anchors.topMargin: Tokens.spacing.large
-        implicitHeight: info.implicitHeight + Tokens.padding.medium * 2
-        radius: Tokens.rounding.large
-        color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
-
-        ColumnLayout {
-            id: info
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.margins: Tokens.padding.medium
-            spacing: Tokens.spacing.extraSmall
-
-            Text {
-                Layout.fillWidth: true
-                text: AppState.asleep ? I18n.t("Сон 2.4G") : AppState.live ? AppState.status.connection : (AppState.loading ? I18n.t("Опрос…") : I18n.t("Нет связи"))
-                color: AppState.live ? Colours.colours.onSurface : Colours.colours.error
-                font: Tokens.font.label.medium
-                elide: Text.ElideRight
-            }
-
-            Text {
-                Layout.fillWidth: true
-                visible: AppState.live
-                text: AppState.live ? `${AppState.status.firmware} · CID ${AppState.status.cid} · MID ${AppState.status.mid}` : ""
-                color: Colours.colours.onSurfaceVariant
-                font: Tokens.font.label.small
-                elide: Text.ElideRight
-            }
-
-            Text {
-                Layout.fillWidth: true
-                visible: AppState.live
-                text: AppState.live ? `${AppState.status.batteryPercent}% · ${AppState.status.batteryMv} ` + I18n.t("мВ · ") + I18n.t(AppState.status.batteryCharging ? "заряжается" : "разрядка") : ""
-                color: Colours.colours.onSurfaceVariant
-                font: Tokens.font.label.small
-                elide: Text.ElideRight
-            }
-        }
-    }
-
     ColumnLayout {
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: deviceCard.bottom
+        anchors.top: header.bottom
         anchors.topMargin: Tokens.spacing.large
         spacing: Tokens.spacing.extraSmall
 

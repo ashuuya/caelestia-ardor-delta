@@ -14,12 +14,26 @@ Flickable {
 
     property bool doneFakeFlick: false
 
+    property real topFadeOpacity: fadeShouldBeActive(true) ? 0 : 1
+    property real bottomFadeOpacity: fadeShouldBeActive(false) ? 0 : 1
+
+    function fadeShouldBeActive(isStart: bool): bool {
+        // When content is smaller than flickable size, hide fade when rebound starts.
+        if (contentHeight + topMargin + bottomMargin < height && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
+            return false;
+        if (isStart)
+            return visibleArea.yPosition > 0;
+        return visibleArea.yPosition + visibleArea.heightRatio < 1;
+    }
+
     clip: true
     contentWidth: width
     contentHeight: column.implicitHeight
+    topMargin: Tokens.padding.large
     bottomMargin: Tokens.padding.extraLarge
     maximumFlickVelocity: 3000
     flickableDirection: Flickable.VerticalFlick
+    boundsBehavior: Flickable.DragAndOvershootBounds
 
     // Same rebound as Caelestia's StyledFlickable: one extra fling makes the
     // spring settle with the system motion instead of snapping back.
@@ -52,7 +66,8 @@ Flickable {
 
     layer.enabled: true
     layer.effect: CsFadeMask {
-        flickable: root
+        topOpacity: root.topFadeOpacity
+        bottomOpacity: root.bottomFadeOpacity
     }
 
     ColumnLayout {
