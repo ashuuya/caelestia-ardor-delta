@@ -36,14 +36,26 @@ MouseArea {
     signal selected(var value)
 
     anchors.fill: parent
+    z: 1000
 
-    // The window pointer only exists once the item is in the scene, and a menu
-    // created while the window is still hidden would keep a null parent forever.
-    // Reparent to the window overlay on open instead of at creation.
+    // The window pointer exists only once the anchor item is in the scene;
+    // attach on open so a menu created while the window is hidden still works.
     function attachToOverlay(): void {
         const overlay = root.attachTo ? root.attachTo.QsWindow.contentItem : null;
         if (overlay && root.parent !== overlay)
             root.parent = overlay;
+        root.updateAnchors();
+        Qt.callLater(root.updateAnchors);
+    }
+
+    function updateAnchors(): void {
+        if (!root.attachTo || !root.parent)
+            return;
+        const offset = root.scroller ? root.scroller.contentX + root.scroller.contentY : -1;
+        if (offset < 0)
+            return;
+        root.anchorTopLeft = root.attachTo.mapToItem(root.parent, 0, 0);
+        root.anchorBottomRight = root.attachTo.mapToItem(root.parent, root.attachTo.width, root.attachTo.height);
     }
 
     onExpandedChanged: {
@@ -51,7 +63,6 @@ MouseArea {
             root.attachToOverlay();
     }
 
-    // The page scrolls by moving the Flickable's content item, which does not
     // notify TransformWatcher; the anchor points depend on its offset so they
     // follow the button while the list scrolls.
     readonly property var scroller: {
@@ -60,13 +71,16 @@ MouseArea {
             p = p.parent;
         return p;
     }
-    readonly property point anchorTopLeft: {
-        const offset = root.scroller ? root.scroller.contentX + root.scroller.contentY : -1;
-        return offset >= 0 && root.attachTo ? root.attachTo.mapToItem(root.parent, 0, 0) : Qt.point(0, 0);
-    }
-    readonly property point anchorBottomRight: {
-        const offset = root.scroller ? root.scroller.contentX + root.scroller.contentY : -1;
-        return offset >= 0 && root.attachTo ? root.attachTo.mapToItem(root.parent, root.attachTo.width, root.attachTo.height) : Qt.point(0, 0);
+    property point anchorTopLeft: Qt.point(0, 0)
+    property point anchorBottomRight: Qt.point(0, 0)
+
+    onScrollerChanged: root.updateAnchors()
+
+    Connections {
+        target: root.scroller
+
+        function onContentXChanged() { root.updateAnchors(); }
+        function onContentYChanged() { root.updateAnchors(); }
     }
 
     enabled: expanded
@@ -88,6 +102,7 @@ MouseArea {
     TransformWatcher {
         a: root.parent
         b: root.attachTo
+        onTransformChanged: root.updateAnchors()
     }
     // TransformWatcher above forces these bindings to re-evaluate on moves.
 

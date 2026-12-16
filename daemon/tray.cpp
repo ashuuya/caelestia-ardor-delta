@@ -270,6 +270,7 @@ public:
         writeRuntimeIcons(m_iconDir);
         m_iconName = selectIcon();
         setupIpcWatch();
+        applyIpcSnapshot();
         setupUeventWatch();
         rebuild();
         QObject::connect(&m_poll, &QTimer::timeout, this, [this]() {
@@ -477,7 +478,7 @@ private:
         if (name == QStringLiteral("Title"))
             return QStringLiteral("Ardor Delta");
         if (name == QStringLiteral("Status"))
-            return m_connected ? QStringLiteral("Active") : QStringLiteral("Passive");
+            return (m_connected || m_asleep || m_haveSnap) ? QStringLiteral("Active") : QStringLiteral("Passive");
         if (name == QStringLiteral("WindowId"))
             return 0;
         if (name == QStringLiteral("IconName"))
@@ -642,7 +643,7 @@ private:
             if (iconChanged)
                 emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewIcon"), {});
             emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewToolTip"), {});
-            emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewStatus"), {m_connected ? QStringLiteral("Active") : QStringLiteral("Passive")});
+            emitSignal(QStringLiteral("/StatusNotifierItem"), QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("NewStatus"), {(m_connected || m_asleep || m_haveSnap) ? QStringLiteral("Active") : QStringLiteral("Passive")});
             emitSignal(QStringLiteral("/MenuBar"), QStringLiteral("com.canonical.dbusmenu"), QStringLiteral("LayoutUpdated"), {static_cast<uint>(0), -1});
         }
     }

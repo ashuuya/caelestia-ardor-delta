@@ -152,11 +152,5 @@ Item {
         onSelected: value => root.selected(value)
     }
 
-    // Menu drops up when it would cross the bottom of the window.
-    readonly property bool menuOnTop: {
-        if (!QsWindow.contentItem)
-            return false;
-        const p = expandBtn.mapToItem(QsWindow.contentItem, 0, expandBtn.height);
-        return p.y + menu.implicitHeight + Tokens.spacing.small > QsWindow.contentItem.height - Tokens.padding.large;
-    }
+    readonly property bool menuOnTop: false
 }
