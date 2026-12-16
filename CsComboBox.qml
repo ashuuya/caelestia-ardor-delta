@@ -49,8 +49,6 @@ Item {
             topRightRadius: Tokens.rounding.medium / 2
             bottomRightRadius: Tokens.rounding.medium / 2
             color: root.enabled ? Colours.colours.secondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.1)
-            border.width: root.activeFocus ? 2 : 0
-            border.color: Colours.colours.primary
 
             CsStateLayer {
                 id: stateLayer

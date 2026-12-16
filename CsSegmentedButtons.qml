@@ -75,8 +75,6 @@ Row {
             bottomLeftRadius: segment.first ? segment.outer : segment.corner
             bottomRightRadius: segment.last ? segment.outer : segment.corner
             color: !root.ready ? "transparent" : segment.current ? root.pal.colours.secondaryContainer : root.pal.layer(root.pal.colours.surfaceContainerHigh, 1)
-            border.width: root.activeFocus && root.focusIndex === segment.index ? 2 : 0
-            border.color: root.pal.colours.primary
 
             Behavior on corner {
                 NumberAnimation {

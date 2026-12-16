@@ -346,7 +346,7 @@ FloatingWindow {
         width: Math.min(parent.width - Tokens.padding.extraLarge * 2, toastText.implicitWidth + Tokens.padding.large * 2)
         implicitHeight: toastText.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.medium
-        color: AppState.toastError ? Colours.layer(Colours.colours.errorContainer, 1) : Colours.layer(Colours.colours.inverseSurface, 1)
+        color: AppState.toastError ? Colours.colours.errorContainer : Colours.colours.inverseSurface
         visible: opacity > 0
         opacity: shown ? 1 : 0
         z: 200

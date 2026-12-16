@@ -59,8 +59,6 @@ Rectangle {
         return root.pal.layer(root.pal.colours.surfaceContainerHigh, 0);
     }
     opacity: root.enabled ? 1 : 0.4
-    border.width: root.activeFocus ? 2 : 0
-    border.color: root.pal.colours.primary
 
     Behavior on radius {
         NumberAnimation {
