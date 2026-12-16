@@ -21,6 +21,13 @@ Rectangle {
     signal activateRequested()
     signal edited()
 
+    function commitText(text) {
+        const n = Number(String(text).replace(/[^0-9]/g, ""));
+        if (!isFinite(n) || n <= 0)
+            return;
+        root.dpiCommitted(Math.max(50, Math.min(30000, Math.round(n / 50) * 50)));
+    }
+
     Layout.fillWidth: true
     implicitWidth: Tokens.font.body.medium.pointSize * 24
     implicitHeight: layout.implicitHeight + Tokens.padding.large + Tokens.padding.medium
@@ -76,39 +83,165 @@ Rectangle {
             }
 
             RowLayout {
-                spacing: Tokens.spacing.extraSmall
+                spacing: Tokens.spacing.small
 
-                CsButton {
-                    icon: "remove"
-                    tonal: true
-                    enabled: root.dpi > 50
+                Item {
+                    id: minusButton
+
+                    readonly property real contentHeight: minusIcon.implicitHeight + Tokens.padding.extraSmall * 2
                     implicitWidth: implicitHeight
-                    onClicked: root.dpiCommitted(Math.max(50, root.dpi - 50))
-                }
+                    implicitHeight: contentHeight % 2 !== 0 ? contentHeight + 1 : contentHeight
+                    opacity: root.dpi > 50 ? 1 : 0.38
 
-                Rectangle {
-                    implicitWidth: Math.max(Tokens.font.body.medium.pointSize * 4, valueText.implicitWidth + Tokens.padding.medium * 2)
-                    implicitHeight: plusButton.implicitHeight
-                    radius: Tokens.rounding.full
-                    color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Tokens.rounding.full
+                        topRightRadius: minusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
+                        bottomRightRadius: minusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
+                        color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+                    }
 
-                    Text {
-                        id: valueText
+                    CsIcon {
+                        id: minusIcon
 
                         anchors.centerIn: parent
-                        text: String(root.dpi)
+                        text: "remove"
+                        fill: 1
                         color: Colours.colours.onSurface
-                        font: Tokens.font.label.medium
+                    }
+
+                    CsStateLayer {
+                        id: minusLayer
+
+                        anchors.fill: parent
+                        radius: Tokens.rounding.full
+                        topRightRadius: Tokens.rounding.extraSmall
+                        bottomRightRadius: Tokens.rounding.extraSmall
+                        enabled: root.dpi > 50
+                        color: Colours.colours.onSurface
+                        onClicked: root.dpiCommitted(Math.max(50, root.dpi - 50))
+                    }
+
+                    Timer {
+                        id: minusRepeat
+
+                        interval: 400
+                        repeat: true
+                        onTriggered: {
+                            interval = 50;
+                            root.dpiCommitted(Math.max(50, root.dpi - 50));
+                        }
+                    }
+
+                    Connections {
+                        target: minusLayer
+                        function onPressedChanged(): void {
+                            if (minusLayer.pressed && root.dpi > 50) {
+                                minusRepeat.interval = 400;
+                                minusRepeat.restart();
+                            } else {
+                                minusRepeat.stop();
+                            }
+                        }
                     }
                 }
 
-                CsButton {
+                Rectangle {
+                    id: valueBox
+
+                    implicitWidth: Tokens.font.body.medium.pointSize * 4.5
+                    implicitHeight: plusButton.implicitHeight
+                    radius: Tokens.rounding.extraSmall
+                    color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+
+                    TextInput {
+                        id: valueInput
+
+                        anchors.fill: parent
+                        horizontalAlignment: TextInput.AlignHCenter
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Colours.colours.onSurface
+                        selectionColor: Colours.colours.primary
+                        selectedTextColor: Colours.colours.onPrimary
+                        font: Tokens.font.body.medium
+                        inputMethodHints: Qt.ImhFormattedNumbersOnly
+                        validator: IntValidator { bottom: 0; top: 30000 }
+                        selectByMouse: true
+                        clip: true
+                        onEditingFinished: root.commitText(text)
+                        onAccepted: {
+                            root.commitText(text);
+                            Qt.callLater(() => valueInput.text = String(root.dpi));
+                        }
+                    }
+
+                    Binding {
+                        target: valueInput
+                        property: "text"
+                        value: String(root.dpi)
+                        when: !valueInput.activeFocus
+                    }
+                }
+
+                Item {
                     id: plusButton
-                    icon: "add"
-                    tonal: true
-                    enabled: root.dpi < 30000
+
+                    readonly property real contentHeight: plusIcon.implicitHeight + Tokens.padding.extraSmall * 2
                     implicitWidth: implicitHeight
-                    onClicked: root.dpiCommitted(Math.min(30000, root.dpi + 50))
+                    implicitHeight: contentHeight % 2 !== 0 ? contentHeight + 1 : contentHeight
+                    opacity: root.dpi < 30000 ? 1 : 0.38
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Tokens.rounding.full
+                        topLeftRadius: plusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
+                        bottomLeftRadius: plusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
+                        color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+                    }
+
+                    CsIcon {
+                        id: plusIcon
+
+                        anchors.centerIn: parent
+                        text: "add"
+                        fill: 1
+                        color: Colours.colours.onSurface
+                    }
+
+                    CsStateLayer {
+                        id: plusLayer
+
+                        anchors.fill: parent
+                        radius: Tokens.rounding.full
+                        topLeftRadius: Tokens.rounding.extraSmall
+                        bottomLeftRadius: Tokens.rounding.extraSmall
+                        enabled: root.dpi < 30000
+                        color: Colours.colours.onSurface
+                        onClicked: root.dpiCommitted(Math.min(30000, root.dpi + 50))
+                    }
+
+                    Timer {
+                        id: plusRepeat
+
+                        interval: 400
+                        repeat: true
+                        onTriggered: {
+                            interval = 50;
+                            root.dpiCommitted(Math.min(30000, root.dpi + 50));
+                        }
+                    }
+
+                    Connections {
+                        target: plusLayer
+                        function onPressedChanged(): void {
+                            if (plusLayer.pressed && root.dpi < 30000) {
+                                plusRepeat.interval = 400;
+                                plusRepeat.restart();
+                            } else {
+                                plusRepeat.stop();
+                            }
+                        }
+                    }
                 }
             }
         }
