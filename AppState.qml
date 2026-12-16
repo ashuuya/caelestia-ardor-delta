@@ -42,7 +42,11 @@ Singleton {
     })
 
     function clone(o) {
-        return JSON.parse(JSON.stringify(o || ({})));
+        // JSON round-trip only makes sense for objects/arrays: false, 0 and ""
+        // are valid setting values and must stay primitives.
+        if (o === null || typeof o !== "object")
+            return o;
+        return JSON.parse(JSON.stringify(o));
     }
 
     function toast(text, isError) {
