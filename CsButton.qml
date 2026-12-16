@@ -37,7 +37,9 @@ Rectangle {
     }
 
     readonly property bool iconOnly: root.text === "" && root.icon !== ""
-    readonly property color contentColor: root.foreground.a > 0 ? root.foreground : root.primary ? root.pal.colours.onPrimary : root.danger ? root.pal.colours.onError : root.tonal ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurface
+    readonly property color contentColor: root.foreground.a > 0 ? root.foreground
+        : !root.enabled ? Qt.alpha(root.pal.colours.onSurface, 0.38)
+        : root.primary ? root.pal.colours.onPrimary : root.danger ? root.pal.colours.onError : root.tonal ? root.pal.colours.onSecondaryContainer : root.pal.colours.onSurface
 
     // Even height and square footprint for icon-only, like Caelestia's IconButton.
     implicitHeight: {
@@ -50,6 +52,8 @@ Rectangle {
     color: {
         if (!root.ready || root.flat)
             return "transparent";
+        if (!root.enabled)
+            return Qt.alpha(root.pal.colours.onSurface, 0.12);
         if (root.primary)
             return root.pal.colours.primary;
         if (root.danger)
@@ -58,18 +62,10 @@ Rectangle {
             return root.pal.layer(root.pal.colours.secondaryContainer, 0);
         return root.pal.layer(root.pal.colours.surfaceContainerHigh, 0);
     }
-    opacity: root.enabled ? 1 : 0.4
 
     Behavior on radius {
         NumberAnimation {
             duration: Tokens.anim.durations.expressiveFastEffects
-            easing: Tokens.anim.standard
-        }
-    }
-
-    Behavior on opacity {
-        NumberAnimation {
-            duration: Tokens.anim.durations.small
             easing: Tokens.anim.standard
         }
     }

@@ -87,6 +87,7 @@ Rectangle {
                 Layout.preferredWidth: Tokens.font.body.medium.pointSize * 6
                 text: String(root.dpi)
                 placeholder: "DPI"
+                notch: root.color
                 onEdited: root.edited()
                 onAccepted: root.commitText(text)
                 onEditingFinished: root.commitText(text)

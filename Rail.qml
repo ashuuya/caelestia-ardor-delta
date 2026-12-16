@@ -51,7 +51,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Ardor Delta"
+                text: "Ardor"
                 color: Colours.colours.onSurface
                 font: Tokens.font.title.small
                 elide: Text.ElideRight
@@ -59,7 +59,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "ARDW-DT3950-WT · PAW3950"
+                text: "by DNS"
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.label.small
                 elide: Text.ElideRight
