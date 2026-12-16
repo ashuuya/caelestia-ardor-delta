@@ -320,7 +320,6 @@ Rectangle {
             Layout.fillWidth: true
             stops: [50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 30000]
             integerStops: true
-            showStops: true
             snapFunction: value => root.snapDpi(value)
             value: root.dpi
             onMoved: value => root.dpiCommitted(root.snapDpi(Math.round(value / 50) * 50))
