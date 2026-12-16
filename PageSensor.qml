@@ -114,8 +114,8 @@ PageScroll {
                 dpi: (root.draft.dpiStages || [])[stageRow.index] || 1000
                 colourValue: (root.draft.dpiColors || [])[stageRow.index] || 0xFFFFFF
                 active: root.draft.currentDpiStage === stageRow.index
-                first: stageRow.index === 0
-                last: stageRow.index === stageRow.stageCount - 1
+                first: false
+                last: false
                 onDpiCommitted: value => AppState.updateArray("dpiStages", stageRow.index, value)
                 onActivateRequested: AppState.update("currentDpiStage", stageRow.index)
                 onColorRequested: root.colorStage = stageRow.index
@@ -123,6 +123,7 @@ PageScroll {
         }
 
         SettingRow {
+            last: true
             label: I18n.t("Пресеты DPI")
             description: I18n.t("Быстрая подстановка в активную ступень")
 
