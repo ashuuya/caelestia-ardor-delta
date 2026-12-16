@@ -84,6 +84,10 @@ Item {
         readonly property real bottomFadeOpacity: navFadeShouldBeActive(false) ? 0 : 1
 
         function navFadeShouldBeActive(isStart: bool): bool {
+            // A list that fits never hides content behind an edge; without this
+            // the residual overshoot offset after rebound can keep a fade stuck.
+            if (contentHeight <= height)
+                return false;
             if (contentHeight < height && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
                 return false;
             if (isStart)

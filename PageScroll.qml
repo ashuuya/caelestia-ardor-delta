@@ -18,6 +18,9 @@ Flickable {
     property real bottomFadeOpacity: fadeShouldBeActive(false) ? 0 : 1
 
     function fadeShouldBeActive(isStart: bool): bool {
+        // Nothing is hidden behind an edge when the whole page fits.
+        if (contentHeight + topMargin + bottomMargin <= height)
+            return false;
         // When content is smaller than flickable size, hide fade when rebound starts.
         if (contentHeight + topMargin + bottomMargin < height && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
             return false;
