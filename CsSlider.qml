@@ -50,6 +50,8 @@ Item {
     // Stop dots are only meaningful where stops are real levels; continuous
     // sliders leave them off.
     property bool showStops: false
+    // Optional quantizer for continuous scales (e.g. adaptive DPI step).
+    property var snapFunction: null
 
     signal moved(real value)
 
@@ -117,6 +119,8 @@ Item {
         const a = root.stops[i];
         const b = root.stops[i + 1];
         const value = a <= 0 ? b * t : a * Math.pow(b / a, t);
+        if (root.snapFunction)
+            return root.snapFunction(value);
         return root.integerStops ? Math.round(value) : value;
     }
 

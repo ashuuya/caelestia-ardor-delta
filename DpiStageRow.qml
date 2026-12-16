@@ -21,11 +21,37 @@ Rectangle {
     signal activateRequested()
     signal edited()
 
+    readonly property int minDpi: 50
+    readonly property int maxDpi: 30000
+
+    // Exponential step: 50 DPI near the bottom, growing smoothly to 1000 DPI
+    // near 30000 so everyday values below 6400 stay easy to hit. Always a
+    // multiple of 50, the firmware's native granularity.
+    function rawStep(v) {
+        const t = Math.max(0, Math.min(1, v / 30000));
+        return 50 * Math.pow(1000 / 50, t);
+    }
+    function stepFor(v) {
+        return Math.max(50, Math.round(root.rawStep(v) / 50) * 50);
+    }
+    function snapDpi(v) {
+        const c = Math.max(root.minDpi, Math.min(root.maxDpi, v));
+        if (c >= root.maxDpi)
+            return root.maxDpi;
+        const step = root.stepFor(c);
+        return Math.max(root.minDpi, Math.min(root.maxDpi, Math.round(c / step) * step));
+    }
+    function stepDpi(v, direction) {
+        const step = root.stepFor(v);
+        const next = v + direction * step;
+        return Math.max(root.minDpi, Math.min(root.maxDpi, Math.round(next / 50) * 50));
+    }
+
     function commitText(text) {
         const n = Number(String(text).replace(/[^0-9]/g, ""));
         if (!isFinite(n) || n <= 0)
             return;
-        root.dpiCommitted(Math.max(50, Math.min(30000, Math.round(n / 50) * 50)));
+        root.dpiCommitted(root.snapDpi(Math.round(n / 50) * 50));
     }
 
     Layout.fillWidth: true
@@ -156,17 +182,24 @@ Rectangle {
                         triggeredOnStart: true
                         onRunningChanged: if (!running) interval = repeatRate
                         onTriggered: {
-                            root.dpiCommitted(Math.max(50, root.dpi - 50));
+                            root.dpiCommitted(root.stepDpi(root.dpi, -1));
                             if (interval > repeatDecay)
                                 interval -= repeatDecay;
                         }
                     }
                 }
 
+                TextMetrics {
+                    id: valueMetrics
+
+                    font: Tokens.font.body.small
+                    text: "30000"
+                }
+
                 Rectangle {
                     id: valueBox
 
-                    implicitWidth: 65
+                    implicitWidth: Math.max(65, Math.ceil(valueMetrics.advanceWidth) + Tokens.padding.medium * 2 + Tokens.padding.extraSmall)
                     implicitHeight: plusButton.implicitHeight
                     radius: Tokens.rounding.extraSmall
                     color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
@@ -274,7 +307,7 @@ Rectangle {
                         triggeredOnStart: true
                         onRunningChanged: if (!running) interval = repeatRate
                         onTriggered: {
-                            root.dpiCommitted(Math.min(30000, root.dpi + 50));
+                            root.dpiCommitted(root.stepDpi(root.dpi, 1));
                             if (interval > repeatDecay)
                                 interval -= repeatDecay;
                         }
@@ -287,8 +320,10 @@ Rectangle {
             Layout.fillWidth: true
             stops: [50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 30000]
             integerStops: true
+            showStops: true
+            snapFunction: value => root.snapDpi(value)
             value: root.dpi
-            onMoved: value => root.dpiCommitted(Math.max(50, Math.min(30000, Math.round(value / 50) * 50)))
+            onMoved: value => root.dpiCommitted(root.snapDpi(Math.round(value / 50) * 50))
         }
     }
 }
