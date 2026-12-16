@@ -83,14 +83,17 @@ Rectangle {
             }
 
             RowLayout {
-                spacing: Tokens.spacing.extraSmall
+                spacing: Tokens.spacing.extraSmall / 2
 
                 Item {
                     id: minusButton
 
-                    readonly property real contentHeight: Tokens.font.body.medium.pointSize * 2
-                    implicitWidth: implicitHeight
-                    implicitHeight: contentHeight % 2 !== 0 ? contentHeight + 1 : contentHeight
+                    readonly property int buttonHeight: {
+                        const h = minusIcon.implicitHeight + Tokens.padding.extraSmall * 2;
+                        return h % 2 !== 0 ? h + 1 : h;
+                    }
+                    implicitWidth: buttonHeight
+                    implicitHeight: buttonHeight
                     opacity: root.dpi > 50 ? 1 : 0.38
 
                     Rectangle {
@@ -99,15 +102,36 @@ Rectangle {
                         topRightRadius: minusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
                         bottomRightRadius: minusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
                         color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+
+                        Behavior on topRightRadius {
+                            NumberAnimation {
+                                duration: Tokens.anim.durations.expressiveDefaultEffects
+                                easing: Tokens.anim.expressiveDefaultEffects
+                            }
+                        }
+                        Behavior on bottomRightRadius {
+                            NumberAnimation {
+                                duration: Tokens.anim.durations.expressiveDefaultEffects
+                                easing: Tokens.anim.expressiveDefaultEffects
+                            }
+                        }
                     }
 
                     CsIcon {
                         id: minusIcon
 
                         anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: minusLayer.pressed ? 0 : 2
                         text: "remove"
                         fill: 1
                         color: Colours.colours.onSurface
+
+                        Behavior on anchors.horizontalCenterOffset {
+                            NumberAnimation {
+                                duration: Tokens.anim.durations.expressiveDefaultEffects
+                                easing: Tokens.anim.expressiveDefaultEffects
+                            }
+                        }
                     }
 
                     CsStateLayer {
@@ -119,29 +143,22 @@ Rectangle {
                         bottomRightRadius: Tokens.rounding.extraSmall
                         enabled: root.dpi > 50
                         color: Colours.colours.onSurface
-                        onClicked: root.dpiCommitted(Math.max(50, root.dpi - 50))
                     }
 
                     Timer {
                         id: minusRepeat
 
-                        interval: 400
+                        readonly property int repeatRate: 400
+                        readonly property int repeatDecay: 50
+                        running: minusLayer.pressed && root.dpi > 50
+                        interval: repeatRate
                         repeat: true
+                        triggeredOnStart: true
+                        onRunningChanged: if (!running) interval = repeatRate
                         onTriggered: {
-                            interval = 50;
                             root.dpiCommitted(Math.max(50, root.dpi - 50));
-                        }
-                    }
-
-                    Connections {
-                        target: minusLayer
-                        function onPressedChanged(): void {
-                            if (minusLayer.pressed && root.dpi > 50) {
-                                minusRepeat.interval = 400;
-                                minusRepeat.restart();
-                            } else {
-                                minusRepeat.stop();
-                            }
+                            if (interval > repeatDecay)
+                                interval -= repeatDecay;
                         }
                     }
                 }
@@ -149,7 +166,7 @@ Rectangle {
                 Rectangle {
                     id: valueBox
 
-                    implicitWidth: Tokens.font.body.medium.pointSize * 4.5
+                    implicitWidth: 65
                     implicitHeight: plusButton.implicitHeight
                     radius: Tokens.rounding.extraSmall
                     color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
@@ -165,7 +182,8 @@ Rectangle {
                         color: Colours.colours.onSurface
                         selectionColor: Colours.colours.primary
                         selectedTextColor: Colours.colours.onPrimary
-                        font: Tokens.font.body.medium
+                        font: Tokens.font.body.small
+                        renderType: Text.NativeRendering
                         inputMethodHints: Qt.ImhFormattedNumbersOnly
                         validator: IntValidator { bottom: 0; top: 30000 }
                         selectByMouse: true
@@ -188,9 +206,12 @@ Rectangle {
                 Item {
                     id: plusButton
 
-                    readonly property real contentHeight: Tokens.font.body.medium.pointSize * 2
-                    implicitWidth: implicitHeight
-                    implicitHeight: contentHeight % 2 !== 0 ? contentHeight + 1 : contentHeight
+                    readonly property int buttonHeight: {
+                        const h = plusIcon.implicitHeight + Tokens.padding.extraSmall * 2;
+                        return h % 2 !== 0 ? h + 1 : h;
+                    }
+                    implicitWidth: buttonHeight
+                    implicitHeight: buttonHeight
                     opacity: root.dpi < 30000 ? 1 : 0.38
 
                     Rectangle {
@@ -199,15 +220,36 @@ Rectangle {
                         topLeftRadius: plusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
                         bottomLeftRadius: plusLayer.pressed ? Tokens.rounding.small : Tokens.rounding.extraSmall
                         color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+
+                        Behavior on topLeftRadius {
+                            NumberAnimation {
+                                duration: Tokens.anim.durations.expressiveDefaultEffects
+                                easing: Tokens.anim.expressiveDefaultEffects
+                            }
+                        }
+                        Behavior on bottomLeftRadius {
+                            NumberAnimation {
+                                duration: Tokens.anim.durations.expressiveDefaultEffects
+                                easing: Tokens.anim.expressiveDefaultEffects
+                            }
+                        }
                     }
 
                     CsIcon {
                         id: plusIcon
 
                         anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: plusLayer.pressed ? 0 : -2
                         text: "add"
                         fill: 1
                         color: Colours.colours.onSurface
+
+                        Behavior on anchors.horizontalCenterOffset {
+                            NumberAnimation {
+                                duration: Tokens.anim.durations.expressiveDefaultEffects
+                                easing: Tokens.anim.expressiveDefaultEffects
+                            }
+                        }
                     }
 
                     CsStateLayer {
@@ -219,29 +261,22 @@ Rectangle {
                         bottomLeftRadius: Tokens.rounding.extraSmall
                         enabled: root.dpi < 30000
                         color: Colours.colours.onSurface
-                        onClicked: root.dpiCommitted(Math.min(30000, root.dpi + 50))
                     }
 
                     Timer {
                         id: plusRepeat
 
-                        interval: 400
+                        readonly property int repeatRate: 400
+                        readonly property int repeatDecay: 50
+                        running: plusLayer.pressed && root.dpi < 30000
+                        interval: repeatRate
                         repeat: true
+                        triggeredOnStart: true
+                        onRunningChanged: if (!running) interval = repeatRate
                         onTriggered: {
-                            interval = 50;
                             root.dpiCommitted(Math.min(30000, root.dpi + 50));
-                        }
-                    }
-
-                    Connections {
-                        target: plusLayer
-                        function onPressedChanged(): void {
-                            if (plusLayer.pressed && root.dpi < 30000) {
-                                plusRepeat.interval = 400;
-                                plusRepeat.restart();
-                            } else {
-                                plusRepeat.stop();
-                            }
+                            if (interval > repeatDecay)
+                                interval -= repeatDecay;
                         }
                     }
                 }
