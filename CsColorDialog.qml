@@ -51,6 +51,8 @@ CsDialog {
                     0x9C27B0, 0xE91E63, 0xFFFFFF, 0x9E9E9E, 0x607D8B, 0x000000, 0x00E676, 0xFF4081]
 
             delegate: Rectangle {
+                id: swatch
+
                 required property int modelData
                 readonly property bool current: (root.colour & 0xFFFFFF) === modelData
 
@@ -65,8 +67,8 @@ CsDialog {
                     anchors.fill: parent
                     radius: parent.radius
                     onClicked: {
-                        root.colour = modelData;
-                        root.hex = "#" + modelData.toString(16).padStart(6, "0").toUpperCase();
+                        root.colour = swatch.modelData;
+                        root.hex = "#" + swatch.modelData.toString(16).padStart(6, "0").toUpperCase();
                     }
                 }
             }

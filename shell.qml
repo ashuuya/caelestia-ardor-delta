@@ -83,17 +83,17 @@ ShellRoot {
 
         function show(): void {
             if (!root._quitting && windowLoader.item)
-                windowLoader.item.showWindow();
+                (windowLoader.item as MainWindow).showWindow();
         }
 
         function hide(): void {
             if (windowLoader.item)
-                windowLoader.item.hideWindow();
+                (windowLoader.item as MainWindow).hideWindow();
         }
 
         function toggle(): void {
             if (!root._quitting && windowLoader.item)
-                windowLoader.item.toggleWindow();
+                (windowLoader.item as MainWindow).toggleWindow();
         }
 
         function quit(): void {
@@ -106,7 +106,7 @@ ShellRoot {
             return;
         root._quitting = true;
         if (windowLoader.item)
-            windowLoader.item.visible = false;
+            (windowLoader.item as MainWindow).visible = false;
         Quickshell.execDetached(["kill", "-TERM", String(Quickshell.processId)]);
     }
 }
