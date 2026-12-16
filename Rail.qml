@@ -65,14 +65,53 @@ Item {
         }
     }
 
-    ColumnLayout {
+    Flickable {
+        id: navFlick
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: header.bottom
         anchors.topMargin: Tokens.spacing.large
-        spacing: Tokens.spacing.extraSmall
+        anchors.bottom: parent.bottom
+        clip: true
+        contentWidth: width
+        contentHeight: navColumn.implicitHeight
+        maximumFlickVelocity: 3000
+        flickableDirection: Flickable.VerticalFlick
+        boundsBehavior: Flickable.DragAndOvershootBounds
 
-        Repeater {
+        readonly property real topFadeOpacity: navFadeShouldBeActive(true) ? 0 : 1
+        readonly property real bottomFadeOpacity: navFadeShouldBeActive(false) ? 0 : 1
+
+        function navFadeShouldBeActive(isStart: bool): bool {
+            if (contentHeight < height && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
+                return false;
+            if (isStart)
+                return visibleArea.yPosition > 0;
+            return visibleArea.yPosition + visibleArea.heightRatio < 1;
+        }
+
+        rebound: Transition {
+            NumberAnimation {
+                properties: "x,y"
+                duration: Tokens.anim.durations.expressiveDefaultSpatial
+                easing: Tokens.anim.expressiveDefaultSpatial
+            }
+        }
+
+        layer.enabled: true
+        layer.effect: CsFadeMask {
+            topOpacity: navFlick.topFadeOpacity
+            bottomOpacity: navFlick.bottomFadeOpacity
+        }
+
+        ColumnLayout {
+            id: navColumn
+
+            width: navFlick.width
+            spacing: Tokens.spacing.extraSmall
+
+            Repeater {
             model: root.navItems
 
             delegate: Rectangle {
@@ -186,6 +225,7 @@ Item {
                     }
                 }
             }
+        }
         }
     }
 }
