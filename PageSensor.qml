@@ -128,9 +128,24 @@ PageScroll {
             description: I18n.t("Быстрая подстановка в активную ступень")
 
             Flow {
+                id: presetFlow
+
                 property bool fillWidth: true
+                readonly property real naturalWidth: {
+                    let w = 0;
+                    let n = 0;
+                    for (let i = 0; i < presetFlow.children.length; ++i) {
+                        const c = presetFlow.children[i];
+                        if (c && c.width > 0) {
+                            w += c.width;
+                            n++;
+                        }
+                    }
+                    return w + Math.max(0, n - 1) * presetFlow.spacing;
+                }
                 spacing: Tokens.spacing.extraSmall
-                width: implicitWidth
+                width: naturalWidth
+                height: implicitHeight
 
                 Repeater {
                     model: root.dpiPresets

@@ -28,7 +28,19 @@ Item {
 
     property bool fillWidth: true
     readonly property real segmentHeight: Tokens.padding.extraLarge + Tokens.padding.largeIncreased
-    implicitWidth: flow.implicitWidth
+    readonly property real naturalWidth: {
+        let w = 0;
+        let n = 0;
+        for (let i = 0; i < flow.children.length; ++i) {
+            const c = flow.children[i];
+            if (c && c.width > 0) {
+                w += c.width;
+                n++;
+            }
+        }
+        return w + Math.max(0, n - 1) * root.gap;
+    }
+    implicitWidth: naturalWidth
     implicitHeight: flow.height
     width: implicitWidth
     height: implicitHeight
