@@ -14,6 +14,8 @@ Item {
     property string current: "sensor"
     signal selected(string id)
 
+    property bool doneFakeFlick: false
+
     readonly property var navItems: [
         { id: "sensor", icon: "mouse", label: I18n.t("Сенсор"), description: I18n.t("DPI, опрос, LOD, трекинг") },
         { id: "response", icon: "speed", label: I18n.t("Отклик"), description: I18n.t("Клик, сон, индикатор DPI") },
@@ -84,10 +86,8 @@ Item {
         readonly property real bottomFadeOpacity: navFadeShouldBeActive(false) ? 0 : 1
 
         function navFadeShouldBeActive(isStart: bool): bool {
-            // A list that fits never hides content behind an edge; without this
-            // the residual overshoot offset after rebound can keep a fade stuck.
-            if (contentHeight <= height)
-                return false;
+            // Same rule as Caelestia's VerticalFadeFlickable: while the content
+            // is shorter than the viewport, hide the fade once rebound starts.
             if (contentHeight < height && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
                 return false;
             if (isStart)
@@ -95,12 +95,29 @@ Item {
             return visibleArea.yPosition + visibleArea.heightRatio < 1;
         }
 
+        // StyledFlickable rebound, including the settling fake flick that makes
+        // a fitting list return to rest instead of leaving residual overshoot.
         rebound: Transition {
             NumberAnimation {
                 properties: "x,y"
                 duration: Tokens.anim.durations.expressiveDefaultSpatial
                 easing: Tokens.anim.expressiveDefaultSpatial
             }
+
+            onRunningChanged: {
+                if (!running && !root.doneFakeFlick) {
+                    root.doneFakeFlick = true;
+                    navFlick.flick(1, 1);
+                    navFlick.flick(-1, -1);
+                    Qt.callLater(() => navFlick.cancelFlick());
+                }
+            }
+        }
+
+        Timer {
+            running: root.doneFakeFlick
+            interval: 10
+            onTriggered: root.doneFakeFlick = false
         }
 
         layer.enabled: true
