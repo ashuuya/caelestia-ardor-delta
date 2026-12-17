@@ -55,7 +55,10 @@ FloatingWindow {
     visible: true
 
     function showWindow(): void {
+        const wasHidden = !win.visible;
         win.visible = true;
+        if (wasHidden)
+            AppState.refresh(true);
     }
 
     function hideWindow(): void {
@@ -63,9 +66,14 @@ FloatingWindow {
     }
 
     function toggleWindow(): void {
-        win.visible = !win.visible;
+        if (win.visible)
+            win.hideWindow();
+        else
+            win.showWindow();
     }
 
+    onVisibleChanged: AppState.windowVisible = win.visible
+    Component.onCompleted: AppState.windowVisible = win.visible
     onClosed: win.hideWindow()
 
     Shortcut {

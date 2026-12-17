@@ -192,7 +192,9 @@ QString trRu(bool en, const char *text)
         {QStringLiteral("Производительность"), QStringLiteral("Performance")},
         {QStringLiteral("Режим индикатора"), QStringLiteral("Indicator mode")},
         {QStringLiteral("Яркость индикатора"), QStringLiteral("Indicator brightness")},
-        {QStringLiteral("Скорость дыхания"), QStringLiteral("Breathing speed")}
+        {QStringLiteral("Скорость дыхания"), QStringLiteral("Breathing speed")},
+        {QStringLiteral("Напряжение "), QStringLiteral("Voltage ")},
+        {QStringLiteral("Осталось "), QStringLiteral("Remaining ")}
     };
     const QString key = QString::fromUtf8(text);
     return enMap.value(key, key);
@@ -961,8 +963,9 @@ private:
     void evaluateBattery()
     {
         const int pct = m_snap.batteryPercent;
-        if (m_snap.batteryCharging || m_snap.batteryMv <= 3000 || !m_snap.batteryPercent) {
-            if (m_snap.batteryCharging)
+        const bool wired = (m_snap.usbPid == 0xF515 || m_snap.usbPid == 0xF5F6) || m_snap.deviceType == 2 || m_snap.deviceType == 3;
+        if (m_snap.batteryCharging || wired || m_snap.batteryMv <= 3000 || pct <= 0) {
+            if (m_snap.batteryCharging || wired)
                 m_warned10 = m_warned20 = false;
             return;
         }
@@ -973,11 +976,17 @@ private:
         if (pct <= 10 && !m_warned10) {
             m_warned10 = m_warned20 = true;
             notify(labelRu(QStringLiteral("Критический заряд мыши")) + QStringLiteral(" (%1%)").arg(pct),
-                   QStringLiteral("%1 %2 · %3% (%4 ").arg(m_snap.batteryMv).arg(labelRu(QStringLiteral("мВ"))).arg(pct).arg(m_snap.reportRate) + labelRu(QStringLiteral("Гц")) + QStringLiteral("). ") + labelRu(QStringLiteral("Подключите кабель USB-C.")), true);
+                   labelRu(QStringLiteral("Напряжение "))
+                       + QStringLiteral("%1 %2 (%3 %4). ").arg(m_snap.batteryMv).arg(labelRu(QStringLiteral("мВ")))
+                             .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")))
+                       + labelRu(QStringLiteral("Подключите кабель USB-C.")), true);
         } else if (pct > 10 && pct <= 20 && !m_warned20) {
             m_warned20 = true;
             notify(labelRu(QStringLiteral("Низкий заряд мыши")) + QStringLiteral(" (%1%)").arg(pct),
-                   QStringLiteral("%1% · %2 ").arg(pct).arg(m_snap.batteryMv) + labelRu(QStringLiteral("мВ")), false);
+                   labelRu(QStringLiteral("Осталось "))
+                       + QStringLiteral("%1% (%2 %3, %4 %5).").arg(pct)
+                             .arg(m_snap.batteryMv).arg(labelRu(QStringLiteral("мВ")))
+                             .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц"))), false);
         }
     }
 
@@ -988,8 +997,9 @@ private:
         QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                            QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
         QVariantMap hints;
-        hints[QStringLiteral("urgency")] = critical ? 2 : 1;
-        call << QStringLiteral("Ardor Delta") << static_cast<uint>(0) << m_iconName << summary << body << QStringList{} << hints << -1;
+        hints[QStringLiteral("urgency")] = QVariant::fromValue(static_cast<uchar>(critical ? 2 : 1));
+        call << QStringLiteral("Ardor Delta") << static_cast<uint>(0) << QStringLiteral("ardor-delta") << summary << body << QStringList{}
+             << hints << (critical ? 8000 : 5000);
         m_bus->asyncCall(call);
     }
 

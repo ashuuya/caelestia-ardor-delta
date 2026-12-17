@@ -17,6 +17,7 @@ Singleton {
     property bool busy: false
     property bool asleep: false
     property bool notFound: false
+    property bool windowVisible: true
     property string error: ""
     property string errorCode: ""
     property var status: ({})
@@ -290,6 +291,8 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
+            if (!root.windowVisible)
+                return;
             let snap;
             try {
                 snap = JSON.parse(text());
@@ -337,7 +340,7 @@ Singleton {
     Timer {
         interval: 2000
         repeat: true
-        running: root.asleep && !root.busy
+        running: root.asleep && !root.busy && root.windowVisible
         onTriggered: root.refresh(true)
     }
 
