@@ -357,12 +357,14 @@ QByteArray transfer(int fd, const QByteArray &pkt, int tries = 10, int windowMs 
 
 class HidLock {
 public:
-    HidLock()
+    explicit HidLock(bool nonblocking = false)
     {
         QDir().mkpath(stateDir());
         m_fd = ::open((stateDir() + QStringLiteral("/hid.lock")).toLocal8Bit().constData(), O_CREAT | O_RDWR, 0600);
-        if (m_fd >= 0)
-            ::flock(m_fd, LOCK_EX);
+        if (m_fd >= 0 && ::flock(m_fd, LOCK_EX | (nonblocking ? LOCK_NB : 0)) != 0) {
+            ::close(m_fd);
+            m_fd = -1;
+        }
     }
     ~HidLock()
     {
@@ -371,6 +373,7 @@ public:
             ::close(m_fd);
         }
     }
+    bool isLocked() const { return m_fd >= 0; }
     HidLock(const HidLock &) = delete;
     HidLock &operator=(const HidLock &) = delete;
 
@@ -683,6 +686,7 @@ QJsonObject snapshotToJson(const Snapshot &s)
     o[QStringLiteral("lightBrightness")] = s.lightBrightness;
     o[QStringLiteral("lightSpeed")] = s.lightSpeed;
     o[QStringLiteral("buttons")] = buttons;
+    o[QStringLiteral("rawEeprom")] = QString::fromLatin1(s.rawEeprom.toHex());
     return o;
 }
 
@@ -741,6 +745,9 @@ bool snapshotFromJson(const QJsonObject &o, Snapshot &s)
     s.lightSpeed = o.value(QStringLiteral("lightSpeed")).toInt();
     for (const QJsonValue &v : o.value(QStringLiteral("buttons")).toArray())
         s.buttons.append(QByteArray::fromHex(v.toString().toLatin1()));
+    s.rawEeprom = QByteArray::fromHex(o.value(QStringLiteral("rawEeprom")).toString().toLatin1());
+    if (s.rawEeprom.size() != 256)
+        s.rawEeprom.clear();
     return s.dpiStages.size() == 8 && s.buttons.size() == 6;
 }
 
@@ -842,6 +849,95 @@ DeviceError readSnapshot(Snapshot &out)
     if (!err.ok())
         return err;
     snap.firmware = snap.firmware.isEmpty() ? QStringLiteral("v2.18") : snap.firmware;
+    out = snap;
+    return {};
+}
+
+DeviceError readTraySnapshot(Snapshot &out, const QByteArray &cachedEeprom, const QString &cachedFirmware,
+                             bool forceFull, bool manual)
+{
+    QString dev;
+    int pid = 0;
+    if (!findHidrawNode(dev, pid))
+        return {QStringLiteral("not_found"), QStringLiteral("Устройство Ardor Delta не найдено")};
+    const QByteArray devBytes = dev.toLocal8Bit();
+    if (::access(devBytes.constData(), R_OK | W_OK) != 0)
+        return {QStringLiteral("no_access"), QStringLiteral("Нет прав доступа к %1").arg(dev)};
+    HidLock lock(!manual);
+    if (!lock.isLocked())
+        return {QStringLiteral("busy"), QStringLiteral("Устройство занято другим запросом")};
+
+    const int fd = ::open(devBytes.constData(), O_RDWR | O_NONBLOCK);
+    if (fd < 0)
+        return {QStringLiteral("no_access"), QStringLiteral("Не удалось открыть %1").arg(dev)};
+    struct Closer {
+        int fd;
+        ~Closer() { ::close(fd); }
+    } closer{fd};
+
+    const int tries = manual ? 3 : 1;
+    const int window = manual ? 140 : 50;
+    QByteArray rnd(8, '\0');
+    for (int i = 0; i < 4; ++i)
+        rnd[i] = static_cast<char>(QRandomGenerator::global()->bounded(256));
+    const QByteArray hs = transfer(fd, buildPacket(CMD_ENCRYPT, rnd), tries, window);
+    if (hs.isEmpty())
+        return {QStringLiteral("asleep"), QStringLiteral("Мышь в режиме сна")};
+
+    const int cid = static_cast<quint8>(hs[9]);
+    const int mid = static_cast<quint8>(hs[10]);
+    const int devType = static_cast<quint8>(hs[11]);
+    const bool wired = isWired(pid) || devType == 2 || devType == 3;
+
+    const QByteArray bat = transfer(fd, buildPacket(CMD_BATTERY), tries, window);
+    if (bat.isEmpty())
+        return {QStringLiteral("asleep"), QStringLiteral("Мышь в режиме сна")};
+    const int rawPct = static_cast<quint8>(bat[9]) == 1 ? static_cast<quint8>(bat[10]) : static_cast<quint8>(bat[5]);
+    const int pct = qBound(0, rawPct, 100);
+    const bool charging = static_cast<quint8>(bat[6]) == 1;
+    const int mv = (static_cast<quint8>(bat[7]) << 8) | static_cast<quint8>(bat[8]);
+    if (!wired && pct == 0 && mv == 0)
+        return {QStringLiteral("asleep"), QStringLiteral("Мышь в режиме сна")};
+
+    const QByteArray head10 = transfer(fd, buildPacket(CMD_READ_FLASH, QByteArray(), 0, 10), tries, window);
+    if (head10.isEmpty())
+        return {QStringLiteral("asleep"), QStringLiteral("Мышь в режиме сна")};
+
+    QString firmware = cachedFirmware.isEmpty() ? QStringLiteral("v2.18") : cachedFirmware;
+    QByteArray ee;
+    if (cachedEeprom.size() != EEPROM_SIZE || forceFull) {
+        const QByteArray fw = transfer(fd, buildPacket(CMD_READ_VERSION), 2, 100);
+        if (!fw.isEmpty())
+            firmware = QStringLiteral("v%1.%2").arg(static_cast<quint8>(fw[5])).arg(static_cast<quint8>(fw[6]), 2, 16, QLatin1Char('0'));
+        ee = head10.mid(5, 10);
+        for (int addr = 10; addr < EEPROM_SIZE; addr += 10) {
+            const int len = qMin(10, EEPROM_SIZE - addr);
+            const QByteArray rep = transfer(fd, buildPacket(CMD_READ_FLASH, QByteArray(), addr, len), 2, 100);
+            if (rep.isEmpty())
+                return {QStringLiteral("asleep"), QStringLiteral("Мышь в режиме сна")};
+            ee.append(rep.mid(5, len));
+        }
+    } else {
+        ee = cachedEeprom;
+        ee.replace(0, 10, head10.mid(5, 10));
+    }
+
+    Snapshot snap;
+    DeviceError err = parseEeprom(ee, snap);
+    if (!err.ok()) {
+        if (!forceFull && cachedEeprom.size() == EEPROM_SIZE)
+            return {QStringLiteral("asleep"), QStringLiteral("Кэш EEPROM устарел")};
+        return err;
+    }
+    snap.hidrawPath = dev;
+    snap.usbPid = pid;
+    snap.cid = cid;
+    snap.mid = mid;
+    snap.deviceType = devType;
+    snap.firmware = firmware;
+    snap.batteryPercent = pct;
+    snap.batteryCharging = charging;
+    snap.batteryMv = mv;
     out = snap;
     return {};
 }

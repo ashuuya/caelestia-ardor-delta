@@ -79,6 +79,8 @@ DeviceError configFromJson(const QJsonObject &obj, const Snapshot &base, Config 
 
 DeviceError readSnapshot(Snapshot &out);
 DeviceError readBatteryQuick(int &pct, bool &charging, int &mv, QString &connection);
+DeviceError readTraySnapshot(Snapshot &out, const QByteArray &cachedEeprom, const QString &cachedFirmware,
+                             bool forceFull, bool manual);
 DeviceError applyConfig(const Config &target, Snapshot &out, int &writesCount);
 DeviceError saveBackup(const QString &customPath, QString &outPath, Snapshot &snap);
 DeviceError restoreBackup(const QString &path, Snapshot &out, int &writesCount);

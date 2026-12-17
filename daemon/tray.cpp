@@ -17,6 +17,7 @@
 #include <QDBusServiceWatcher>
 #include <QDir>
 #include <QFile>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QJsonDocument>
@@ -298,12 +299,13 @@ public:
         applyIpcSnapshot();
         setupUeventWatch();
         rebuild();
+        m_clock.start();
         QObject::connect(&m_poll, &QTimer::timeout, this, [this]() {
             if (!hyprlandFullscreen())
                 poll(false);
         });
         m_poll.start(m_interval * 1000);
-        QTimer::singleShot(50, this, [this]() { poll(false); });
+        QTimer::singleShot(50, this, [this]() { poll(false, true); });
         m_settingsTimer.setInterval(2500);
         QObject::connect(&m_settingsTimer, &QTimer::timeout, this, [this]() {
             const bool en = englishLanguage();
@@ -376,7 +378,6 @@ public:
             }
             if (iface == QStringLiteral("com.canonical.dbusmenu")) {
                 if (member == QStringLiteral("GetLayout")) {
-                    queuePoll();
                     const int parent = message.arguments().value(0).toInt();
                     const int depth = message.arguments().value(1).toInt();
                     const QDBusArgument entry = layoutEntry(parent, depth);
@@ -405,6 +406,8 @@ public:
                         const MenuNode n = m_nodes.value(id);
                         if (!n.action.isEmpty())
                             QTimer::singleShot(0, this, [this, n]() { perform(n.action, n.actionValue); });
+                    } else if (id == 0 && event == QStringLiteral("opened")) {
+                        QTimer::singleShot(0, this, [this]() { hoverPoll(); });
                     }
                     connection.send(message.createReply());
                     return true;
@@ -421,7 +424,8 @@ public:
                     return connection.send(message.createReply(QVariantList{QVariant::fromValue(answers), QVariant::fromValue(answers)}));
                 }
                 if (member == QStringLiteral("AboutToShow")) {
-                    queuePoll();
+                    if (message.arguments().value(0).toInt() == 0)
+                        QTimer::singleShot(0, this, [this]() { hoverPoll(); });
                     return connection.send(message.createReply(QVariantList{false}));
                 }
             }
@@ -478,7 +482,10 @@ private:
     QString m_iconName;
     bool m_syncing = false;
     bool m_ueventForceFull = false;
-    bool m_pollQueued = false;
+    QElapsedTimer m_clock;
+    qint64 m_lastPollMono = -100000;
+    qint64 m_lastAwakeMono = -100000;
+    bool m_coldRetryDone = false;
     Snapshot m_snap;
     bool m_haveSnap = false;
     bool m_asleep = false;
@@ -803,20 +810,19 @@ private:
         });
         m_ueventTimer.setSingleShot(true);
         QObject::connect(&m_ueventTimer, &QTimer::timeout, this, [this]() {
+            const bool ff = m_ueventForceFull;
             m_ueventForceFull = false;
-            poll(true);
+            poll(true, ff);
         });
     }
 
-    void queuePoll()
+    void hoverPoll()
     {
-        if (m_busy || m_pollQueued)
+        const qint64 now = m_clock.elapsed();
+        if (now - m_lastPollMono < 2000)
             return;
-        m_pollQueued = true;
-        QTimer::singleShot(0, this, [this]() {
-            m_pollQueued = false;
-            poll(false);
-        });
+        if (!m_connected || m_asleep || now - m_lastAwakeMono >= 15000)
+            poll(false, false, true);
     }
 
     void emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args)
@@ -828,29 +834,45 @@ private:
         m_bus->send(sig);
     }
 
-    void poll(bool manual)
+    void poll(bool manual, bool forceFull = false, bool showPulse = false)
     {
         if (m_busy)
             return;
         m_busy = true;
-        m_syncing = true;
-        rebuild();
+        m_lastPollMono = m_clock.elapsed();
+        const bool pulse = manual || showPulse;
+        if (pulse) {
+            m_syncing = true;
+            rebuild();
+        }
         Snapshot snap;
-        const DeviceError e = readSnapshot(snap);
-        m_syncing = false;
+        const QByteArray cachedEe = (!forceFull && m_haveSnap) ? m_snap.rawEeprom : QByteArray();
+        const QString cachedFw = m_haveSnap ? m_snap.firmware : QStringLiteral("v2.18");
+        const DeviceError e = readTraySnapshot(snap, cachedEe, cachedFw, forceFull, manual);
         m_busy = false;
+        if (pulse)
+            m_syncing = false;
+        if (e.code == QStringLiteral("busy")) {
+            rebuild();
+            return;
+        }
         if (e.ok()) {
             m_snap = snap;
             m_haveSnap = true;
             m_connected = true;
             m_asleep = false;
+            m_lastAwakeMono = m_clock.elapsed();
             writeTrayIpcSnapshot(m_snap);
             evaluateBattery();
         } else {
             m_connected = false;
             m_asleep = e.code == QStringLiteral("asleep");
-            if (manual)
+            if (manual && e.code == QStringLiteral("asleep"))
                 notify(labelRu(QStringLiteral("Мышь в режиме сна")), labelRu(QStringLiteral("Слегка сдвиньте мышь и повторите обновление.")), false);
+            else if (!m_coldRetryDone && (e.code == QStringLiteral("asleep") || e.code == QStringLiteral("no_access"))) {
+                m_coldRetryDone = true;
+                QTimer::singleShot(12000, this, [this]() { poll(false, !m_haveSnap); });
+            }
         }
         rebuild();
     }
