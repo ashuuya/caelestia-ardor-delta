@@ -56,8 +56,10 @@ MouseArea {
     }
 
     onExpandedChanged: {
-        if (expanded)
+        if (expanded) {
             root.attachToOverlay();
+            Qt.callLater(() => scroll.contentY = 0);
+        }
     }
 
     // notify TransformWatcher; the anchor points depend on its offset so they
@@ -103,26 +105,44 @@ MouseArea {
     }
     // TransformWatcher above forces these bindings to re-evaluate on moves.
 
+    readonly property real windowWidth: root.parent ? root.parent.width : root.width
+    readonly property real windowHeight: root.parent ? root.parent.height : root.height
+    readonly property real gap: Tokens.spacing.small
+    readonly property real edge: Tokens.spacing.small
+    readonly property real contentPadding: Tokens.padding.extraSmall
+    readonly property real rowHeight: root.options.length > 0 && column.implicitHeight > 0
+        ? column.implicitHeight / root.options.length
+        : Tokens.font.body.medium.pointSize * 2 + Tokens.padding.medium * 2
+    readonly property real fullMenuHeight: column.implicitHeight + root.contentPadding * 2
+    readonly property real belowSpace: root.windowHeight - root.anchorBottomRight.y - root.gap - root.edge
+    readonly property real aboveSpace: root.anchorTopLeft.y - root.gap - root.edge
+    // Below by default; flip above when the trigger is closer than two rows
+    // to the bottom edge of the window.
+    readonly property bool openAbove: root.belowSpace < root.rowHeight * 2
+    readonly property real availableHeight: Math.max(root.rowHeight, root.openAbove ? root.aboveSpace : root.belowSpace)
+    readonly property real menuHeight: Math.min(root.fullMenuHeight, root.availableHeight)
+    readonly property real menuWidth: Math.max(root.attachTo ? root.attachTo.width : 0, column.implicitWidth + root.contentPadding * 2)
+    readonly property real menuX: {
+        const maxX = Math.max(root.edge, root.windowWidth - root.menuWidth - root.edge);
+        return Math.min(maxX, Math.max(root.edge, root.anchorBottomRight.x - root.menuWidth));
+    }
+    readonly property real menuY: root.openAbove
+        ? root.anchorTopLeft.y - root.gap - root.menuHeight
+        : root.anchorBottomRight.y + root.gap
+
     Rectangle {
         id: menu
 
-        x: {
-            const side = root.attachSideX === CsMenu.Left ? root.anchorTopLeft : root.anchorBottomRight;
-            return side.x - (root.thisSideX === CsMenu.Right ? width : 0) + root.marginX;
-        }
-        y: {
-            const side = root.attachSideY === CsMenu.Top ? root.anchorTopLeft : root.anchorBottomRight;
-            return side.y - (root.thisSideY === CsMenu.Bottom ? height : 0) + root.marginY;
-        }
+        x: root.menuX
+        y: root.menuY
+        width: root.menuWidth
+        height: root.menuHeight
 
         radius: Tokens.rounding.large
         color: Colours.colours.surfaceContainerLow
         // The closing surface still animates its scale for a moment; without this
         // it keeps swallowing clicks on whatever lies under it.
         enabled: root.expanded
-
-        implicitWidth: Math.max(root.attachTo.width, column.implicitWidth + column.anchors.margins * 2)
-        implicitHeight: column.implicitHeight + column.anchors.margins * 2
 
         RectangularShadow {
             anchors.fill: menu
@@ -135,7 +155,7 @@ MouseArea {
 
         transform: Scale {
             yScale: root.expanded ? 1 : 0.1
-            origin.y: root.thisSideY === CsMenu.Bottom ? menu.height : 0
+            origin.y: root.openAbove ? menu.height : 0
 
             Behavior on yScale {
                 NumberAnimation {
@@ -145,21 +165,36 @@ MouseArea {
             }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onWheel: e => e.accepted = true
-        }
-
-        ColumnLayout {
-            id: column
+        Flickable {
+            id: scroll
 
             anchors.fill: parent
-            anchors.margins: Tokens.padding.extraSmall
-            spacing: 0
+            anchors.margins: root.contentPadding
+            contentWidth: width
+            contentHeight: column.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
+            interactive: contentHeight > height
 
-            Repeater {
-                id: repeater
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    const maxY = Math.max(0, scroll.contentHeight - scroll.height);
+                    const delta = (event.angleDelta.y / 120) * root.rowHeight;
+                    scroll.contentY = Math.max(0, Math.min(maxY, scroll.contentY - delta));
+                    event.accepted = true;
+                }
+            }
+
+            ColumnLayout {
+                id: column
+
+                width: scroll.width
+                spacing: 0
+
+                Repeater {
+                    id: repeater
 
                 model: root.options
 
@@ -231,4 +266,6 @@ MouseArea {
             }
         }
     }
+}
+
 }
