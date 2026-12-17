@@ -16,14 +16,15 @@ Rectangle {
     property bool first: false
     property bool last: false
     property bool interactive: false
+    property bool divided: false
 
     Layout.fillWidth: true
     implicitWidth: Tokens.font.body.medium.pointSize * 24
     implicitHeight: layout.implicitHeight + Tokens.padding.medium * 2
-    color: Colours.layer(Colours.colours.surfaceContainerHigh, 1)
-    topLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
+    color: root.divided ? "transparent" : Colours.layer(Colours.colours.surfaceContainerHigh, 1)
+    topLeftRadius: root.divided ? 0 : (stateLayer.pressed ? Tokens.rounding.large : (root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall))
     topRightRadius: root.topLeftRadius
-    bottomLeftRadius: stateLayer.pressed ? Tokens.rounding.large : (root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall)
+    bottomLeftRadius: root.divided ? 0 : (stateLayer.pressed ? Tokens.rounding.large : (root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall))
     bottomRightRadius: root.bottomLeftRadius
 
     Behavior on topLeftRadius {
@@ -51,6 +52,17 @@ Rectangle {
         enabled: root.interactive
         visible: root.interactive
         onClicked: root.clicked()
+    }
+
+    Rectangle {
+        visible: root.divided && !root.last
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Tokens.padding.largeIncreased
+        anchors.rightMargin: Tokens.padding.largeIncreased
+        height: 1
+        color: Colours.colours.outlineVariant
     }
 
     signal clicked()

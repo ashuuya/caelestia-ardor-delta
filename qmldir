@@ -27,6 +27,7 @@ Rail 1.0 Rail.qml
 SectionHeader 1.0 SectionHeader.qml
 SettingsSection 1.0 SettingsSection.qml
 SettingRow 1.0 SettingRow.qml
+SettingGroup 1.0 SettingGroup.qml
 PageScroll 1.0 PageScroll.qml
 SliderRow 1.0 SliderRow.qml
 PageSettings 1.0 PageSettings.qml
