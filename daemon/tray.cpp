@@ -157,6 +157,7 @@ QString trRu(bool en, const char *text)
         {QStringLiteral("Сдвиньте мышь"), QStringLiteral("Move mouse")},
         {QStringLiteral("Подключите USB"), QStringLiteral("Connect USB")},
         {QStringLiteral("Открыть Ardor Delta"), QStringLiteral("Open Ardor Delta")},
+        {QStringLiteral("Не удалось применить настройку"), QStringLiteral("Failed to apply setting")},
         {QStringLiteral("Обновить статус"), QStringLiteral("Refresh status")},
         {QStringLiteral("Ступень DPI"), QStringLiteral("DPI stage")},
         {QStringLiteral("Частота опроса"), QStringLiteral("Polling rate")},
@@ -913,11 +914,23 @@ private:
             poll(true);
             return;
         }
-        if (!m_connected || m_asleep) {
-            poll(true);
+        if (m_busy)
+            return;
+        m_busy = true;
+        m_syncing = true;
+        rebuild();
+        Snapshot fresh;
+        const DeviceError readErr = readSnapshot(fresh);
+        if (!readErr.ok()) {
+            m_busy = false;
+            m_syncing = false;
+            m_connected = false;
+            m_asleep = readErr.code == QStringLiteral("asleep");
+            notify(labelRu(QStringLiteral("Не удалось применить настройку")), readErr.message, false);
+            rebuild();
             return;
         }
-        Config cfg = configFromSnapshot(m_snap);
+        Config cfg = configFromSnapshot(fresh);
         if (action == QStringLiteral("stage")) {
             cfg.currentDpiStage = qBound(0, value, cfg.maxDpiStages - 1);
         } else if (action == QStringLiteral("rate")) {
@@ -933,18 +946,30 @@ private:
         } else if (action == QStringLiteral("light_speed")) {
             cfg.lightSpeed = value;
         } else {
+            m_busy = false;
+            m_syncing = false;
+            rebuild();
             return;
         }
         Snapshot out;
         int writes = 0;
         const DeviceError e = applyConfig(cfg, out, writes);
+        m_busy = false;
+        m_syncing = false;
         if (e.ok()) {
             m_snap = out;
+            m_haveSnap = true;
             m_connected = true;
+            m_asleep = false;
+            writeTrayIpcSnapshot(m_snap);
+            evaluateBattery();
+        } else {
+            m_connected = false;
+            m_asleep = e.code == QStringLiteral("asleep");
+            notify(labelRu(QStringLiteral("Не удалось применить настройку")), e.message, false);
         }
         rebuild();
-    }
-};
+    }};
 
 } // namespace
 
