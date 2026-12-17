@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QDBusArgument>
 #include <QDBusConnection>
+#include <QDBusError>
 #include <QDBusMessage>
 #include <QDBusMetaType>
 #include <QDBusPendingCall>
@@ -345,6 +346,7 @@ public:
             "<property name=\"ToolTip\" type=\"(sa(iiay)ss)\" access=\"read\"/>"
             "<property name=\"ItemIsMenu\" type=\"b\" access=\"read\"/>"
             "<property name=\"Menu\" type=\"o\" access=\"read\"/>"
+            "<method name=\"ProvideXdgActivationToken\"><arg name=\"token\" type=\"s\" direction=\"in\"/></method>"
             "<method name=\"ContextMenu\"><arg type=\"i\" direction=\"in\"/><arg type=\"i\" direction=\"in\"/></method>"
             "<method name=\"Activate\"><arg type=\"i\" direction=\"in\"/><arg type=\"i\" direction=\"in\"/></method>"
             "<method name=\"SecondaryActivate\"><arg type=\"i\" direction=\"in\"/><arg type=\"i\" direction=\"in\"/></method>"
@@ -435,6 +437,10 @@ public:
             }
         }
         if (iface == QStringLiteral("org.kde.StatusNotifierItem")) {
+            if (member == QStringLiteral("ProvideXdgActivationToken")) {
+                connection.send(message.createReply());
+                return true;
+            }
             if (member == QStringLiteral("Activate")) {
                 connection.send(message.createReply());
                 QTimer::singleShot(0, this, [this]() { openGui(); });
@@ -449,6 +455,8 @@ public:
                 return true;
             }
         }
+        if (message.path() == QStringLiteral("/StatusNotifierItem"))
+            return connection.send(message.createErrorReply(QDBusError::UnknownMethod, QStringLiteral("Unknown method")));
         return true;
     }
 
