@@ -29,7 +29,10 @@
 #include <QSocketNotifier>
 #include <QTimer>
 #include <functional>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <linux/netlink.h>
 #include <unistd.h>
 
@@ -953,6 +956,16 @@ int runTray(QCoreApplication &app, const QStringList &args)
             interval = qMax(5, args.at(i + 1).toInt());
         else if (args.at(i).startsWith(QStringLiteral("--interval=")))
             interval = qMax(5, args.at(i).section(QLatin1Char('='), 1).toInt());
+    }
+    const QString lockDir = trayRuntimeDir();
+    QDir().mkpath(lockDir);
+    const QString lockPath = lockDir + QStringLiteral("/tray.lock");
+    const int lockFd = ::open(lockPath.toLocal8Bit().constData(), O_CREAT | O_RDWR, 0600);
+    if (lockFd < 0 || ::flock(lockFd, LOCK_EX | LOCK_NB) != 0) {
+        fprintf(stderr, "caelestia-ardor-deltactl: агент трея уже запущен\n");
+        if (lockFd >= 0)
+            ::close(lockFd);
+        return 1;
     }
     qDBusRegisterMetaType<TrayIconPixmap>();
     qDBusRegisterMetaType<TrayPixmapList>();
