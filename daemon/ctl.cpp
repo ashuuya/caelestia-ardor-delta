@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -102,6 +103,83 @@ int call(const QString &method, const QJsonObject &params, QJsonObject &result)
     return 0;
 }
 
+
+QString boolRu(bool v)
+{
+    return v ? QStringLiteral("Вкл") : QStringLiteral("Выкл");
+}
+
+QString lodLabel(int code)
+{
+    switch (code) {
+    case 3: return QStringLiteral("0.7 мм");
+    case 1: return QStringLiteral("1.0 мм");
+    case 2: return QStringLiteral("2.0 мм");
+    default: return QStringLiteral("LOD %1").arg(code);
+    }
+}
+
+QString sensorModeLabel(int mode)
+{
+    return mode == 1 ? QStringLiteral("Высокая точность (High / HP)") : QStringLiteral("Энергосбережение (Eco / LP)");
+}
+
+QString lightModeLabel(int mode)
+{
+    switch (mode) {
+    case 0: return QStringLiteral("Выключен");
+    case 1: return QStringLiteral("Постоянное свечение");
+    case 2: return QStringLiteral("Дыхание");
+    default: return QStringLiteral("Режим %1").arg(mode);
+    }
+}
+
+QString durationLabel(int code, bool withHalfHour)
+{
+    switch (code) {
+    case 1: return QStringLiteral("10 сек");
+    case 3: return QStringLiteral("30 сек");
+    case 6: return QStringLiteral("1 мин");
+    case 12: return QStringLiteral("2 мин");
+    case 30: return QStringLiteral("5 мин");
+    case 60: return QStringLiteral("10 мин");
+    case 90: return QStringLiteral("15 мин");
+    case 180: return withHalfHour ? QStringLiteral("30 мин") : QStringLiteral("15 мин");
+    default: return QStringLiteral("%1 мин").arg(code);
+    }
+}
+
+QString buttonLabel(const QString &hex)
+{
+    static const QHash<QString, QString> actions = {
+        {QStringLiteral("01010053"), QStringLiteral("Левый клик (ЛКМ)")},
+        {QStringLiteral("01020052"), QStringLiteral("Правый клик (ПКМ)")},
+        {QStringLiteral("01040050"), QStringLiteral("Средний клик (СКМ)")},
+        {QStringLiteral("0108004c"), QStringLiteral("Боковая «Назад»")},
+        {QStringLiteral("01100044"), QStringLiteral("Боковая «Вперёд»")},
+        {QStringLiteral("05000050"), QStringLiteral("Цикл ступеней DPI")},
+        {QStringLiteral("00000055"), QStringLiteral("Отключена")}
+    };
+    const QString key = hex.toLower();
+    return actions.contains(key) ? actions.value(key) : QStringLiteral("Особое (%1)").arg(hex);
+}
+
+void printHelp()
+{
+    printf("usage: caelestia-ardor-deltactl [-h] [--help] COMMAND ...\n\n"
+           "Конфигуратор мыши Ardor Delta (QML/Quickshell GUI и CLI).\n"
+           "Запуск без аргументов открывает GUI.\n\n"
+           "commands:\n"
+           "  gui                     Открыть графический интерфейс\n"
+           "  tray [--interval N]     Запустить фоновый агент трея (по умолчанию 300 с)\n"
+           "  status                  Показать полную сводку настроек и заряда\n"
+           "  battery                 Быстро вывести заряд аккумулятора\n"
+           "  dpi <50-30000>          Установить DPI (шаг 50)\n"
+           "  rate <125..8000>        Установить частоту опроса (Гц)\n"
+           "  backup [file]           Сохранить 256-байтный дамп EEPROM в файл\n"
+           "  restore [file]          Восстановить настройки из дампа EEPROM\n");
+}
+
 void printStatus(const QJsonObject &s)
 {
     const QString chg = s.value(QStringLiteral("batteryCharging")).toBool() ? QStringLiteral("заряжается") : QStringLiteral("разрядка");
@@ -124,10 +202,31 @@ void printStatus(const QJsonObject &s)
         printf("%s%d (#%06x)", i == s.value(QStringLiteral("currentDpiStage")).toInt() ? "*" : "", dpi.at(i).toInt(), cols.at(i).toInt());
     }
     printf("\n");
+    const int sensorMode = s.value(QStringLiteral("sensorMode")).toInt();
+    printf("  LOD / Клик   : %s · Debounce %d мс\n", qPrintable(lodLabel(s.value(QStringLiteral("lodCode")).toInt())),
+           s.value(QStringLiteral("debounceMs")).toInt());
+    printf("  Трекинг      : MotionSync=%s · AngleSnap=%s · Ripple=%s\n",
+           qPrintable(boolRu(s.value(QStringLiteral("motionSync")).toBool())),
+           qPrintable(boolRu(s.value(QStringLiteral("angleSnap")).toBool())),
+           qPrintable(boolRu(s.value(QStringLiteral("ripple")).toBool())));
+    printf("  Сенсор / Сон : %s · Peak=%s (%s) · 20K_FPS=%s · Сон %s\n",
+           qPrintable(sensorModeLabel(sensorMode)),
+           qPrintable(boolRu(s.value(QStringLiteral("perfState")).toBool())),
+           qPrintable(durationLabel(s.value(QStringLiteral("perfTimeCode")).toInt(), false)),
+           qPrintable(boolRu(s.value(QStringLiteral("turbo20k")).toBool())),
+           qPrintable(durationLabel(s.value(QStringLiteral("sleepCode")).toInt(), true)));
+    printf("  Индикатор DPI: %s (яркость %d/5, скорость %d/5)\n",
+           qPrintable(lightModeLabel(s.value(QStringLiteral("lightMode")).toInt())),
+           s.value(QStringLiteral("lightBrightness")).toInt(), s.value(QStringLiteral("lightSpeed")).toInt());
+    const QStringList buttonNames = {
+        QStringLiteral("1. Левая кнопка (ЛКМ)"), QStringLiteral("2. Правая кнопка (ПКМ)"),
+        QStringLiteral("3. Средняя кнопка (колесо)"), QStringLiteral("4. Боковая «Назад»"),
+        QStringLiteral("5. Боковая «Вперёд»"), QStringLiteral("6. Нижняя кнопка DPI")
+    };
     const QJsonArray buttons = s.value(QStringLiteral("buttons")).toArray();
     printf("  Кнопки       :\n");
     for (int i = 0; i < buttons.size(); ++i)
-        printf("    %d: %s\n", i + 1, qPrintable(buttons.at(i).toString()));
+        printf("    %s: %s\n", qPrintable(buttonNames.value(i)), qPrintable(buttonLabel(buttons.at(i).toString())));
 }
 
 } // namespace
@@ -136,6 +235,10 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     QStringList args = app.arguments().mid(1);
+    if (!args.isEmpty() && (args.first() == QStringLiteral("--help") || args.first() == QStringLiteral("-h") || args.first() == QStringLiteral("help"))) {
+        printHelp();
+        return 0;
+    }
     if (args.isEmpty() || args.first() == QStringLiteral("gui")) {
         const QString exe = QStandardPaths::findExecutable(QStringLiteral("caelestia-ardor-delta"));
         if (exe.isEmpty() || !QProcess::startDetached(exe, {})) {
@@ -232,7 +335,8 @@ int main(int argc, char **argv)
             params[QStringLiteral("path")] = args.first();
         if (call(QStringLiteral("restore"), params, result) != 0)
             return 1;
-        printf("Дамп восстановлен (обновлено полей: %d, активный DPI: %d, частота: %d Гц)\n",
+        const QString src = args.isEmpty() ? QDir::homePath() + QStringLiteral("/.local/state/compx-delta/eeprom-factory-20261023.bin") : args.first();
+        printf("Дамп восстановлен из %s (обновлено полей: %d, активный DPI: %d, частота: %d Гц)\n", qPrintable(src),
                result.value(QStringLiteral("writes")).toInt(),
                result.value(QStringLiteral("dpiStages")).toArray().at(result.value(QStringLiteral("currentDpiStage")).toInt()).toInt(),
                result.value(QStringLiteral("reportRate")).toInt());
