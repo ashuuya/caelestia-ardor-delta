@@ -21,7 +21,7 @@ FloatingWindow {
         const text = String(label || "");
         if (/usb/i.test(text))
             return "USB";
-        return text.replace(/\s*\([^)]*\)/g, "");
+        return I18n.t(text.replace(/\s*\([^)]*\)/g, ""));
     }
     readonly property var statusText: {
         if (AppState.loading && !AppState.live)
@@ -141,6 +141,25 @@ FloatingWindow {
         implicitWidth: closeIcon.implicitHeight + Tokens.padding.extraSmall
         implicitHeight: implicitWidth
         scale: closeLayer.pressed ? 0.8 : 1
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: I18n.t("Закрыть окно")
+        Accessible.onPressAction: win.hideWindow()
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                win.hideWindow();
+                event.accepted = true;
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Tokens.rounding.full
+            color: "transparent"
+            border.width: closeButton.activeFocus ? 2 : 0
+            border.color: Colours.colours.primary
+            z: 10
+        }
 
         Behavior on scale {
             NumberAnimation {
@@ -275,7 +294,7 @@ FloatingWindow {
                             const pid = "3554:" + Number(s.usbPid).toString(16).padStart(4, "0");
                             return [
                                 I18n.t("Заряд: ") + `${s.batteryPercent}% · ${s.batteryMv} ${I18n.t("мВ")}` + (s.batteryCharging ? " · " + I18n.t("зарядка") : ""),
-                                I18n.t(" · Канал: ") + `${s.connection} · ${active} DPI · ${s.reportRate} ${I18n.t("Гц")}`,
+                                I18n.t(" · Канал: ") + `${I18n.t(s.connection)} · ${active} DPI · ${s.reportRate} ${I18n.t("Гц")}`,
                                 I18n.t("Прошивка:") + " " + s.firmware,
                                 I18n.t("Узел:") + " " + s.hidrawPath + " · PID " + pid
                             ].join("\n");

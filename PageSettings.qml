@@ -22,8 +22,11 @@ PageScroll {
     readonly property string factoryDumpPath: (Quickshell.env("HOME") || "") + "/.local/state/compx-delta/eeprom-factory-20261023.bin"
 
     function sleepLabel(code) {
-        const map = { 1: "10s", 3: "30s", 6: "1m", 12: "2m", 30: "5m", 60: "10m", 90: "15m", 180: "30m" };
-        return map[code] || (String(code) + "m");
+        const map = {
+            1: "10с", 3: "30с", 6: "1м", 12: "2м", 30: "5м",
+            60: "10м", 90: "15м", 180: "30м"
+        };
+        return map[code] ? I18n.t(map[code]) : String(code);
     }
 
     SettingsSection {
@@ -96,7 +99,7 @@ PageScroll {
             label: I18n.t("Связь и узел")
 
             Text {
-                text: root.ready ? `${root.status.connection} · ${root.status.hidrawPath}` : "—"
+                text: root.ready ? `${I18n.t(root.status.connection)} · ${root.status.hidrawPath}` : "—"
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
             }
@@ -203,7 +206,7 @@ PageScroll {
         SettingRow {
             divided: true
             last: true
-            label: I18n.t("Настройки")
+            label: I18n.t("Файл настроек")
 
             Text {
                 text: root.configPath

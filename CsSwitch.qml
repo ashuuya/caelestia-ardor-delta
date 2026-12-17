@@ -22,7 +22,7 @@ Item {
     width: implicitWidth
     height: implicitHeight
     opacity: root.enabled ? 1 : 0.38
-    activeFocusOnTab: true
+    activeFocusOnTab: root.visible && root.enabled
     Accessible.role: Accessible.CheckBox
     Accessible.checked: root.checked
     Accessible.onPressAction: root.toggle()

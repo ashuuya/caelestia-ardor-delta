@@ -103,6 +103,7 @@ Rectangle {
 
         CsSlider {
             Layout.fillWidth: true
+            enabled: root.enabled
             stops: root.stops
             integerStops: root.integerStops
             showStops: root.showStops
