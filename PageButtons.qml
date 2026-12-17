@@ -34,10 +34,14 @@ PageScroll {
         { value: "00000055", text: I18n.t("Отключена") }
     ]
 
-    function optionsFor(value) {
+    function optionsFor(value, index) {
         const options = root.actionOptions.slice();
-        if (root.actionOptions.findIndex(o => o.value === value) === -1)
+        const isKnown = v => options.findIndex(o => o.value === v) !== -1;
+        if (!isKnown(value))
             options.push({ value: value, text: I18n.t("Особое (hex)") + " (" + String(value).toUpperCase() + ")" });
+        const stored = (root.status.buttons || [])[index];
+        if (stored && !isKnown(stored))
+            options.push({ value: stored, text: I18n.t("Особое (hex)") + " (" + String(stored).toUpperCase() + ")" });
         return options;
     }
 
@@ -80,7 +84,7 @@ PageScroll {
                 description: I18n.t("Минимум одна кнопка должна оставаться назначенной на «Левый клик (ЛКМ)»")
 
                 CsComboBox {
-                    options: root.optionsFor(buttonRow.modelData)
+                    options: root.optionsFor(buttonRow.modelData, buttonRow.index)
                     value: buttonRow.modelData
                     placeholder: I18n.t("Особое")
                     onSelected: v => root.assignButton(buttonRow.index, v)

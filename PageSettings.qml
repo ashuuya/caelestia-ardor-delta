@@ -55,13 +55,8 @@ PageScroll {
                 text: I18n.t("Восстановить")
                 icon: "restore"
                 danger: true
-                enabled: root.ready && !AppState.busy
-                onClicked: {
-                    if (root.status.factoryAvailable === false)
-                        AppState.toast(I18n.t("Заводской дамп не найден: ") + "eeprom-factory-20261023.bin", true);
-                    else
-                        root.confirmRestore = true;
-                }
+                enabled: root.ready && !AppState.busy && root.status.factoryAvailable !== false
+                onClicked: root.confirmRestore = true
             }
         }
     }
@@ -76,6 +71,17 @@ PageScroll {
         SettingRow {
             divided: true
             first: true
+            label: I18n.t("Аппаратная платформа")
+
+            Text {
+                text: "Ardor Delta (ARDW-DT3950-WT) · PixArt PAW3950 + Nordic nRF52840"
+                color: Colours.colours.onSurfaceVariant
+                font: Tokens.font.body.small
+            }
+        }
+
+        SettingRow {
+            divided: true
             label: I18n.t("Прошивка")
 
             Text {
@@ -90,7 +96,7 @@ PageScroll {
             label: I18n.t("Связь и узел")
 
             Text {
-                text: root.ready ? `${String(root.status.connection).replace(/\s*\([^)]*\)/g, "")} · ${root.status.hidrawPath}` : "—"
+                text: root.ready ? `${root.status.connection} · ${root.status.hidrawPath}` : "—"
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
             }
@@ -113,7 +119,7 @@ PageScroll {
             label: I18n.t("Питание и сон")
 
             Text {
-                text: root.ready ? `${root.status.batteryPercent}% · ${I18n.t(root.status.batteryCharging ? "заряжается" : "разрядка")} · ${root.sleepLabel(root.status.sleepCode)} · ${root.status.reportRate} ${I18n.t("Гц")}` : "—"
+                text: root.ready ? `${root.status.batteryPercent}% · ${root.status.batteryMv} ${I18n.t("мВ")} · ${I18n.t(root.status.batteryCharging ? "заряжается" : "разрядка")} · ${root.sleepLabel(root.status.sleepCode)} · ${root.status.reportRate} ${I18n.t("Гц")}` : "—"
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
             }

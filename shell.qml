@@ -62,15 +62,14 @@ ShellRoot {
                         width: parent.width
                         text: "Ardor Delta"
                         color: systemPalette.windowText
-                        font.pointSize: 18
-                        font.bold: true
+                        font: Tokens.font.title.builders.large.weight(Font.Bold).build()
                     }
 
                     Text {
                         width: parent.width
                         text: root.palette.error
                         color: systemPalette.windowText
-                        font.pointSize: 11
+                        font: Tokens.font.body.medium
                         wrapMode: Text.WordWrap
                     }
                 }

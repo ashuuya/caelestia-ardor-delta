@@ -31,7 +31,7 @@ FloatingWindow {
         if (!AppState.live)
             return I18n.t("Нет связи");
         const s = AppState.status;
-        return `${win.shortConnection(s.connection)} · ${s.batteryPercent}%`;
+        return `${win.shortConnection(s.connection)} · ${s.batteryPercent}%${s.batteryCharging ? " ⚡" : ""}`;
     }
 
     signal quitRequested()
@@ -264,11 +264,12 @@ FloatingWindow {
                             if (!AppState.live || !s.hidrawPath)
                                 return "";
                             const active = (s.dpiStages || [])[s.currentDpiStage || 0] || 0;
+                            const pid = "3554:" + Number(s.usbPid).toString(16).padStart(4, "0");
                             return [
-                                `${s.batteryPercent}% · ${s.batteryMv} ${I18n.t("мВ")}${s.batteryCharging ? " · " + I18n.t("зарядка") : ""}`,
-                                `${win.shortConnection(s.connection)} · ${s.reportRate} ${I18n.t("Гц")} · ${active} DPI`,
-                                `${I18n.t("Прошивка")} ${s.firmware}`,
-                                `${s.hidrawPath.split("/").pop()} · PID ${s.usbPid}`
+                                I18n.t("Заряд: ") + `${s.batteryPercent}% · ${s.batteryMv} ${I18n.t("мВ")}` + (s.batteryCharging ? " · " + I18n.t("зарядка") : ""),
+                                I18n.t(" · Канал: ") + `${s.connection} · ${active} DPI · ${s.reportRate} ${I18n.t("Гц")}`,
+                                I18n.t("Прошивка:") + " " + s.firmware,
+                                I18n.t("Узел:") + " " + s.hidrawPath + " · PID " + pid
                             ].join("\n");
                         }
                         color: Colours.colours.onSurface
