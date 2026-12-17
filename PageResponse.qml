@@ -24,12 +24,12 @@ PageScroll {
         { value: "0", text: "Eco / LP" }
     ]
     readonly property var perfTimeOptions: [
-        { value: "1", text: "10с" }, { value: "3", text: "30с" }, { value: "6", text: I18n.t("1м") },
+        { value: "1", text: I18n.t("10с") }, { value: "3", text: I18n.t("30с") }, { value: "6", text: I18n.t("1м") },
         { value: "12", text: I18n.t("2м") }, { value: "30", text: I18n.t("5м") }, { value: "60", text: I18n.t("10м") },
         { value: "90", text: I18n.t("15м") }
     ]
     readonly property var sleepOptions: [
-        { value: "1", text: "10с" }, { value: "3", text: "30с" }, { value: "6", text: I18n.t("1м") },
+        { value: "1", text: I18n.t("10с") }, { value: "3", text: I18n.t("30с") }, { value: "6", text: I18n.t("1м") },
         { value: "12", text: I18n.t("2м") }, { value: "30", text: I18n.t("5м") }, { value: "60", text: I18n.t("10м") },
         { value: "90", text: I18n.t("15м") }, { value: "180", text: I18n.t("30м") }
     ]
