@@ -24,6 +24,7 @@
 #include <QSaveFile>
 #include <QMap>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QSocketNotifier>
 #include <QTimer>
 #include <functional>
@@ -132,6 +133,22 @@ QString trRu(bool en, const char *text)
         return QString::fromUtf8(text);
     static const QMap<QString, QString> enMap = {
         {QStringLiteral("Статус"), QStringLiteral("Status")},
+        {QStringLiteral("USB-C"), QStringLiteral("USB-C")},
+        {QStringLiteral("2.4 ГГц"), QStringLiteral("2.4 GHz")},
+        {QStringLiteral("Зарядка"), QStringLiteral("Charging")},
+        {QStringLiteral("Разрядка"), QStringLiteral("Discharging")},
+        {QStringLiteral("Сон"), QStringLiteral("Sleep")},
+        {QStringLiteral("Открыть софт Ardor Delta"), QStringLiteral("Open Ardor Delta")},
+        {QStringLiteral("10с"), QStringLiteral("10s")},
+        {QStringLiteral("30с"), QStringLiteral("30s")},
+        {QStringLiteral("1м"), QStringLiteral("1m")},
+        {QStringLiteral("2м"), QStringLiteral("2m")},
+        {QStringLiteral("5м"), QStringLiteral("5m")},
+        {QStringLiteral("10м"), QStringLiteral("10m")},
+        {QStringLiteral("15м"), QStringLiteral("15m")},
+        {QStringLiteral("30м"), QStringLiteral("30m")},
+        {QStringLiteral("Сдвиньте мышь для чтения"), QStringLiteral("Move the mouse to read")},
+        {QStringLiteral("Подключите кабель USB-C или 2.4G-приёмник"), QStringLiteral("Connect USB-C or the 2.4G receiver")},
         {QStringLiteral("Открыть Ardor Delta"), QStringLiteral("Open Ardor Delta")},
         {QStringLiteral("Обновить статус"), QStringLiteral("Refresh status")},
         {QStringLiteral("Ступень DPI"), QStringLiteral("DPI stage")},
@@ -592,23 +609,44 @@ private:
         return id;
     }
 
+    QString sleepDurationLabel(int code) const
+    {
+        switch (code) {
+        case 1: return labelRu(QStringLiteral("10с"));
+        case 3: return labelRu(QStringLiteral("30с"));
+        case 6: return labelRu(QStringLiteral("1м"));
+        case 12: return labelRu(QStringLiteral("2м"));
+        case 30: return labelRu(QStringLiteral("5м"));
+        case 60: return labelRu(QStringLiteral("10м"));
+        case 90: return labelRu(QStringLiteral("15м"));
+        case 180: return labelRu(QStringLiteral("30м"));
+        default: return labelRu(QStringLiteral("1м"));
+        }
+    }
+
     void rebuild()
     {
         m_nodes.clear();
         m_nextId = 1;
         m_nodes[0] = MenuNode{0, {}, true, {}, {}, false, {}, 0, {}};
+        const int activeDpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
         QString status;
-        if (m_asleep)
-            status = QStringLiteral("Статус: ") + labelRu(QStringLiteral("Сон 2.4G"));
-        else if (!m_connected)
-            status = QStringLiteral("Статус: ") + labelRu(QStringLiteral("Нет связи"));
-        else {
-            const int dpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
-            status = QStringLiteral("Статус: %1% · %2 · %3 DPI").arg(m_snap.batteryPercent).arg(connectionText(m_snap)).arg(dpi);
+        if (m_asleep) {
+            status = labelRu(QStringLiteral("Сон 2.4G")) + QStringLiteral("\n") + labelRu(QStringLiteral("Сдвиньте мышь для чтения"));
+        } else if (!m_connected) {
+            status = labelRu(QStringLiteral("Нет связи")) + QStringLiteral("\n") + labelRu(QStringLiteral("Подключите кабель USB-C или 2.4G-приёмник"));
+        } else {
+            const QString channel = ((m_snap.usbPid == 0xF515 || m_snap.usbPid == 0xF5F6) || m_snap.deviceType == 2 || m_snap.deviceType == 3)
+                ? labelRu(QStringLiteral("USB-C")) : labelRu(QStringLiteral("2.4 ГГц"));
+            const QString charge = m_snap.batteryCharging ? labelRu(QStringLiteral("Зарядка")) : labelRu(QStringLiteral("Разрядка"));
+            status = QStringLiteral("%1 · %2%%3 · %4 %5\n%6 · %7 %8 · %9 DPI")
+                .arg(channel).arg(m_snap.batteryPercent)
+                .arg(m_snap.batteryCharging ? QStringLiteral(" ⚡") : QString())
+                .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")))
+                .arg(charge).arg(labelRu(QStringLiteral("Сон"))).arg(sleepDurationLabel(m_snap.sleepCode))
+                .arg(activeDpi);
         }
         addChild(0, MenuNode{0, status, false, {}, {}, false, {}, 0, {}});
-        addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
-        addChild(0, MenuNode{0, labelRu(QStringLiteral("Открыть Ardor Delta")), true, {}, {}, false, QStringLiteral("open_gui"), 0, {}});
         addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
 
         const bool ready = m_connected && !m_asleep && !m_busy;
@@ -638,6 +676,7 @@ private:
             addChild(speedMenu, MenuNode{0, QString::number(i), true, {}, QStringLiteral("radio"), m_snap.lightSpeed == i, QStringLiteral("light_speed"), i, {}});
 
         addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
+        addChild(0, MenuNode{0, labelRu(QStringLiteral("Открыть софт Ardor Delta")), true, {}, {}, false, QStringLiteral("open_gui"), 0, {}});
         addChild(0, MenuNode{0, labelRu(QStringLiteral("Завершить агент трея")), true, {}, {}, false, QStringLiteral("quit"), 0, {}});
 
         const QString nextIcon = selectIcon();
@@ -833,7 +872,12 @@ private:
 
     void openGui()
     {
-        QProcess::startDetached(QStringLiteral("caelestia-ardor-delta"), {});
+        // The user service PATH may not include ~/.local/bin.
+        QString exe = QStandardPaths::findExecutable(QStringLiteral("caelestia-ardor-delta"));
+        if (exe.isEmpty())
+            exe = QDir::homePath() + QStringLiteral("/.local/bin/caelestia-ardor-delta");
+        if (QFileInfo::exists(exe))
+            QProcess::startDetached(exe, {});
     }
 
     void perform(const QString &action, int value)
