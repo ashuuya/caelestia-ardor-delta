@@ -19,6 +19,7 @@ PageScroll {
         const base = Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config");
         return base + "/ardor-delta/settings.json";
     }
+    readonly property string factoryDumpPath: (Quickshell.env("HOME") || "") + "/.local/state/compx-delta/eeprom-factory-20261023.bin"
 
     function sleepLabel(code) {
         const map = { 1: "10s", 3: "30s", 6: "1m", 12: "2m", 30: "5m", 60: "10m", 90: "15m", 180: "30m" };
@@ -238,6 +239,14 @@ PageScroll {
             text: I18n.t("Все параметры сенсора, DPI, частоты опроса и кнопок будут возвращены к эталонному заводскому дампу. Текущие настройки мыши будут перезаписаны.")
             color: Colours.colours.onSurfaceVariant
             font: Tokens.font.body.medium
+            wrapMode: Text.Wrap
+        }
+
+        Text {
+            width: parent.width
+            text: I18n.t("Файл: ") + root.factoryDumpPath
+            color: Colours.colours.outline
+            font: Tokens.font.label.small
             wrapMode: Text.Wrap
         }
 
