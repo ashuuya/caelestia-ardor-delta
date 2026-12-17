@@ -68,6 +68,9 @@ Rectangle {
     signal clicked()
 
     readonly property Item controlItem: slot.children.length > 0 ? slot.children[0] : null
+    function isStretch(control): bool {
+        return !!control && control.fillWidth === true;
+    }
     readonly property real availableWidth: Math.max(0, root.width - Tokens.padding.largeIncreased * 2)
     readonly property real minTextWidth: Math.min(text.implicitWidth, Math.max(Tokens.font.body.medium.pointSize * 10, root.availableWidth * 0.35))
     // Side by side while the control fits next to a readable label; otherwise
@@ -119,7 +122,7 @@ Rectangle {
         Item {
             id: slot
 
-            readonly property bool stretch: root.controlItem !== null && root.controlItem["fillWidth"] === true
+            readonly property bool stretch: root.isStretch(root.controlItem)
             Layout.column: root.stacked ? 0 : 1
             Layout.row: root.stacked ? 1 : 0
             Layout.fillWidth: root.stacked
