@@ -94,12 +94,24 @@ Rectangle {
             }
 
             Rectangle {
+                id: colorSwatch
+
                 implicitWidth: Tokens.font.body.medium.pointSize * 2
                 implicitHeight: implicitWidth
                 radius: Tokens.rounding.full
                 color: "#" + root.colourValue.toString(16).padStart(6, "0")
-                border.width: 1
-                border.color: Colours.colours.outline
+                border.width: colorSwatch.activeFocus ? 2 : 1
+                border.color: colorSwatch.activeFocus ? Colours.colours.primary : Colours.colours.outline
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: I18n.t("Цвет индикатора ступени DPI")
+                Accessible.onPressAction: root.colorRequested()
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        root.colorRequested();
+                        event.accepted = true;
+                    }
+                }
 
                 CsStateLayer {
                     anchors.fill: parent
@@ -113,6 +125,17 @@ Rectangle {
 
                 Item {
                     id: minusButton
+
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: I18n.t("Уменьшить DPI")
+                    Accessible.onPressAction: if (root.dpi > 50) root.dpiCommitted(root.stepDpi(root.dpi, -1))
+                    Keys.onPressed: event => {
+                        if (root.dpi > 50 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                            root.dpiCommitted(root.stepDpi(root.dpi, -1));
+                            event.accepted = true;
+                        }
+                    }
 
                     readonly property int buttonHeight: {
                         const h = minusIcon.implicitHeight + Tokens.padding.extraSmall * 2;
@@ -187,6 +210,15 @@ Rectangle {
                                 interval -= repeatDecay;
                         }
                     }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Tokens.rounding.full
+                        color: "transparent"
+                        border.width: minusButton.activeFocus ? 2 : 0
+                        border.color: Colours.colours.primary
+                        z: 10
+                    }
                 }
 
                 TextMetrics {
@@ -203,10 +235,16 @@ Rectangle {
                     implicitHeight: plusButton.implicitHeight
                     radius: Tokens.rounding.extraSmall
                     color: Colours.layer(Colours.colours.surfaceContainerHighest, 2)
+                    border.width: valueInput.activeFocus ? 2 : 0
+                    border.color: Colours.colours.primary
 
                     TextInput {
                         id: valueInput
 
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: "DPI"
+                        Accessible.onPressAction: valueInput.forceActiveFocus()
                         anchors.fill: parent
                         anchors.leftMargin: Tokens.padding.medium
                         anchors.rightMargin: Tokens.padding.medium
@@ -238,6 +276,17 @@ Rectangle {
 
                 Item {
                     id: plusButton
+
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: I18n.t("Увеличить DPI")
+                    Accessible.onPressAction: if (root.dpi < 30000) root.dpiCommitted(root.stepDpi(root.dpi, 1))
+                    Keys.onPressed: event => {
+                        if (root.dpi < 30000 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                            root.dpiCommitted(root.stepDpi(root.dpi, 1));
+                            event.accepted = true;
+                        }
+                    }
 
                     readonly property int buttonHeight: {
                         const h = plusIcon.implicitHeight + Tokens.padding.extraSmall * 2;
@@ -311,6 +360,15 @@ Rectangle {
                             if (interval > repeatDecay)
                                 interval -= repeatDecay;
                         }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Tokens.rounding.full
+                        color: "transparent"
+                        border.width: plusButton.activeFocus ? 2 : 0
+                        border.color: Colours.colours.primary
+                        z: 10
                     }
                 }
             }

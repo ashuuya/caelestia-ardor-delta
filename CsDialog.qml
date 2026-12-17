@@ -32,12 +32,16 @@ Item {
         if (root.Window.window && root.parent !== root.Window.window.contentItem)
             root.parent = root.Window.window.contentItem;
     }
+
+    function prepareOpen(): void {
+        attachOverlay();
+        Qt.callLater(() => closeButton.forceActiveFocus());
+    }
+
     Component.onCompleted: attachOverlay()
     onOpenChanged: {
-        if (open) {
-            attachOverlay();
-            Qt.callLater(() => closeButton.forceActiveFocus());
-        }
+        if (open)
+            prepareOpen();
     }
 
     focus: open

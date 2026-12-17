@@ -13,6 +13,8 @@ CsDialog {
     property int colour: 0xFFFFFF
     property string hex: "#FFFFFF"
     signal picked(int value)
+    readonly property var paletteColours: [0xFF0000, 0xFF5722, 0xFFC107, 0xFFEB3B, 0x4CAF50, 0x00BCD4, 0x2196F3, 0x3F51B5,
+        0x9C27B0, 0xE91E63, 0xFFFFFF, 0x9E9E9E, 0x607D8B, 0x000000, 0x00E676, 0xFF4081]
 
     title: I18n.t("Цвет индикатора ступени DPI")
 
@@ -20,6 +22,7 @@ CsDialog {
         if (root.open) {
             root.colour = root.colour & 0xFFFFFF;
             root.hex = "#" + root.colour.toString(16).padStart(6, "0").toUpperCase();
+            root.prepareOpen();
         }
     }
 
@@ -47,29 +50,62 @@ CsDialog {
         rowSpacing: Tokens.spacing.small
 
         Repeater {
-            model: [0xFF0000, 0xFF5722, 0xFFC107, 0xFFEB3B, 0x4CAF50, 0x00BCD4, 0x2196F3, 0x3F51B5,
-                    0x9C27B0, 0xE91E63, 0xFFFFFF, 0x9E9E9E, 0x607D8B, 0x000000, 0x00E676, 0xFF4081]
+            model: root.paletteColours
 
             delegate: Rectangle {
                 id: swatch
 
+                required property int index
                 required property int modelData
                 readonly property bool current: (root.colour & 0xFFFFFF) === modelData
+
+                function selectColour(): void {
+                    root.colour = swatch.modelData;
+                    root.hex = "#" + swatch.modelData.toString(16).padStart(6, "0").toUpperCase();
+                }
 
                 Layout.preferredWidth: Tokens.font.body.medium.pointSize * 1.7
                 Layout.preferredHeight: Layout.preferredWidth
                 radius: Tokens.rounding.full
                 color: "#" + modelData.toString(16).padStart(6, "0")
-                border.width: current ? 3 : 1
-                border.color: current ? Colours.colours.primary : Colours.colours.outline
+                border.width: (current ? 3 : 1) + (swatch.activeFocus ? 2 : 0)
+                border.color: current || swatch.activeFocus ? Colours.colours.primary : Colours.colours.outline
+                activeFocusOnTab: true
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: "#" + modelData.toString(16).padStart(6, "0").toUpperCase()
+                Accessible.checked: current
+                Accessible.onPressAction: swatch.selectColour()
+
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        swatch.selectColour();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right
+                               || event.key === Qt.Key_Up || event.key === Qt.Key_Down
+                               || event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+                        const count = root.paletteColours.length;
+                        let next = swatch.index;
+                        if (event.key === Qt.Key_Left || event.key === Qt.Key_Up)
+                            next = swatch.index - 1;
+                        else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down)
+                            next = swatch.index + 1;
+                        else if (event.key === Qt.Key_Home)
+                            next = 0;
+                        else if (event.key === Qt.Key_End)
+                            next = count - 1;
+                        if (next >= 0 && next < count && next !== swatch.index) {
+                            const item = swatch.parent.children[next];
+                            if (item)
+                                item.forceActiveFocus();
+                        }
+                        event.accepted = true;
+                    }
+                }
 
                 CsStateLayer {
                     anchors.fill: parent
                     radius: parent.radius
-                    onClicked: {
-                        root.colour = swatch.modelData;
-                        root.hex = "#" + swatch.modelData.toString(16).padStart(6, "0").toUpperCase();
-                    }
+                    onClicked: swatch.selectColour()
                 }
             }
         }
