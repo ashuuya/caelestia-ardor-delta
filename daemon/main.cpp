@@ -14,9 +14,11 @@
 #include <QLocalSocket>
 #include <QProcessEnvironment>
 #include <QSaveFile>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <csignal>
-#include <unistd.h>
 
 namespace {
 
@@ -174,10 +176,19 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("caelestia-ardor-delta"));
+    const QString sockPath = socketPath();
+    const QString lockPath = QFileInfo(sockPath).absolutePath() + QStringLiteral("/daemon.lock");
+    const int lockFd = ::open(lockPath.toLocal8Bit().constData(), O_CREAT | O_RDWR, 0600);
+    if (lockFd < 0 || ::flock(lockFd, LOCK_EX | LOCK_NB) != 0) {
+        if (lockFd >= 0)
+            ::close(lockFd);
+        qCritical("caelestia-ardor-deltad: daemon is already running");
+        return 1;
+    }
     QLocalServer server;
-    QLocalServer::removeServer(socketPath());
-    if (!server.listen(socketPath())) {
-        qCritical("caelestia-ardor-deltad: cannot listen on %s: %s", qPrintable(socketPath()), qPrintable(server.errorString()));
+    QLocalServer::removeServer(sockPath);
+    if (!server.listen(sockPath)) {
+        qCritical("caelestia-ardor-deltad: cannot listen on %s: %s", qPrintable(sockPath), qPrintable(server.errorString()));
         return 1;
     }
     QObject::connect(&server, &QLocalServer::newConnection, &app, [&server]() {
