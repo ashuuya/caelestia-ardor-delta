@@ -18,7 +18,10 @@ FloatingWindow {
     readonly property color blobColour: Colours.layer(Colours.colours.surfaceContainerLow, 1)
     property string page: "sensor"
     function shortConnection(label) {
-        return String(label || "").replace(/\s*\([^)]*\)/g, "");
+        const text = String(label || "");
+        if (/usb/i.test(text))
+            return "USB";
+        return text.replace(/\s*\([^)]*\)/g, "");
     }
     readonly property var statusText: {
         if (AppState.loading && !AppState.live)
