@@ -145,6 +145,19 @@ Item {
                 readonly property bool first: navItem.index === 0
                 readonly property bool last: navItem.index === root.navItems.length - 1
 
+                activeFocusOnTab: true
+                border.width: navItem.activeFocus ? 2 : 0
+                border.color: Colours.colours.primary
+                Accessible.role: Accessible.Button
+                Accessible.name: navItem.modelData.label
+                Accessible.onPressAction: root.selected(navItem.modelData.id)
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        root.selected(navItem.modelData.id);
+                        event.accepted = true;
+                    }
+                }
+
                 Layout.fillWidth: true
                 implicitHeight: navRow.implicitHeight + Tokens.padding.large * 2
                 color: navItem.active ? Colours.colours.secondaryContainer : Colours.layer(Colours.colours.surfaceContainerHigh, 2)

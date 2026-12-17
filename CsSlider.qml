@@ -61,6 +61,7 @@ Item {
     height: implicitHeight
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: root.visible && root.enabled
+    Accessible.role: Accessible.Slider
 
     Keys.onPressed: event => {
         const n = root.stops.length;

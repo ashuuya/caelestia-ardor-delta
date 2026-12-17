@@ -59,6 +59,9 @@ Item {
     height: implicitHeight
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: root.visible && root.enabled
+    Accessible.role: Accessible.RadioButton
+    Accessible.name: root.value
+    Accessible.onPressAction: if (root.options.length > 0) root.selected(root.options[root.focusIndex].value)
 
     Keys.onPressed: event => {
         const n = root.options.length;

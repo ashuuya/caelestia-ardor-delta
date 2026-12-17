@@ -32,6 +32,8 @@ MouseArea {
     property var options: []
     property var activeValue
     property bool expanded
+    property int highlightIndex: 0
+    property Item focusOwner: null
 
     signal selected(var value)
 
@@ -58,7 +60,73 @@ MouseArea {
     onExpandedChanged: {
         if (expanded) {
             root.attachToOverlay();
-            Qt.callLater(() => scroll.contentY = 0);
+            let index = 0;
+            for (let i = 0; i < root.options.length; ++i) {
+                if (root.options[i].value === root.activeValue) {
+                    index = i;
+                    break;
+                }
+            }
+            root.highlightIndex = index;
+            root.ensureHighlightVisible();
+            Qt.callLater(() => {
+                scroll.contentY = 0;
+                root.forceActiveFocus();
+            });
+        } else if (root.focusOwner && root.focusOwner.visible) {
+            root.focusOwner.forceActiveFocus();
+        }
+    }
+
+    activeFocusOnTab: root.visible && root.expanded
+    Accessible.role: Accessible.PopupMenu
+    focus: root.expanded
+
+    function chooseIndex(index): void {
+        if (index < 0 || index >= root.options.length)
+            return;
+        root.highlightIndex = index;
+        root.selected(root.options[index].value);
+        root.expanded = false;
+    }
+
+    function ensureHighlightVisible(): void {
+        if (!scroll || root.options.length === 0)
+            return;
+        const top = root.highlightIndex * root.rowHeight;
+        const bottom = top + root.rowHeight;
+        if (top < scroll.contentY)
+            scroll.contentY = top;
+        else if (bottom > scroll.contentY + scroll.height)
+            scroll.contentY = bottom - scroll.height;
+    }
+
+    Keys.onPressed: event => {
+        if (!root.expanded || root.options.length === 0)
+            return;
+        const last = root.options.length - 1;
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
+            root.highlightIndex = Math.min(last, root.highlightIndex + 1);
+            root.ensureHighlightVisible();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Left) {
+            root.highlightIndex = Math.max(0, root.highlightIndex - 1);
+            root.ensureHighlightVisible();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Home) {
+            root.highlightIndex = 0;
+            root.ensureHighlightVisible();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_End) {
+            root.highlightIndex = last;
+            root.ensureHighlightVisible();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            root.chooseIndex(root.highlightIndex);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            root.expanded = false;
+            event.accepted = true;
         }
     }
 
@@ -204,18 +272,20 @@ MouseArea {
                     required property int index
                     required property var modelData
                     readonly property bool active: modelData.value === root.activeValue
+                    readonly property bool highlighted: item.index === root.highlightIndex
+                    readonly property bool emphasized: item.active || item.highlighted
 
                     Layout.fillWidth: true
                     implicitWidth: row.implicitWidth + Tokens.padding.medium * 2
                     implicitHeight: row.implicitHeight + Tokens.padding.medium * 2
 
-                    radius: active ? Tokens.rounding.medium : Tokens.rounding.extraSmall
+                    radius: emphasized ? Tokens.rounding.medium : Tokens.rounding.extraSmall
                     topLeftRadius: index === 0 ? Tokens.rounding.medium : radius
                     topRightRadius: index === 0 ? Tokens.rounding.medium : radius
                     bottomLeftRadius: index === repeater.count - 1 ? Tokens.rounding.medium : radius
                     bottomRightRadius: index === repeater.count - 1 ? Tokens.rounding.medium : radius
 
-                    color: Qt.alpha(Colours.colours.tertiaryContainer, active ? 1 : 0)
+                    color: Qt.alpha(Colours.colours.tertiaryContainer, emphasized ? 1 : 0)
 
                     Behavior on radius {
                         NumberAnimation {
@@ -231,12 +301,9 @@ MouseArea {
                         topRightRadius: item.topRightRadius
                         bottomLeftRadius: item.bottomLeftRadius
                         bottomRightRadius: item.bottomRightRadius
-                        color: item.active ? Colours.colours.onTertiaryContainer : Colours.colours.onSurface
+                        color: item.emphasized ? Colours.colours.onTertiaryContainer : Colours.colours.onSurface
                         enabled: root.expanded
-                        onClicked: {
-                            root.selected(item.modelData.value);
-                            root.expanded = false;
-                        }
+                        onClicked: root.chooseIndex(item.index)
                     }
 
                     RowLayout {
@@ -250,14 +317,14 @@ MouseArea {
                             Layout.alignment: Qt.AlignVCenter
                             visible: !!item.modelData.icon
                             text: item.modelData.icon ?? ""
-                            color: item.active ? Colours.colours.onTertiaryContainer : Colours.colours.onSurfaceVariant
+                            color: item.emphasized ? Colours.colours.onTertiaryContainer : Colours.colours.onSurfaceVariant
                         }
 
                         Text {
                             Layout.alignment: Qt.AlignVCenter
                             Layout.fillWidth: true
                             text: item.modelData.text ?? ""
-                            color: item.active ? Colours.colours.onTertiaryContainer : Colours.colours.onSurface
+                            color: item.emphasized ? Colours.colours.onTertiaryContainer : Colours.colours.onSurface
                             font: Tokens.font.body.medium
                             elide: Text.ElideRight
                         }

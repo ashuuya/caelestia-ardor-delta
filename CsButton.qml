@@ -27,6 +27,10 @@ Rectangle {
     readonly property bool hovered: stateLayer.containsMouse
     signal clicked()
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.text
+    Accessible.onPressAction: if (root.enabled) root.clicked()
+
     activeFocusOnTab: root.visible && root.enabled
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {

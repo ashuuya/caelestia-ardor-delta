@@ -36,6 +36,11 @@ Item {
     implicitHeight: expandBtn.implicitHeight
     opacity: enabled ? 1 : 0.4
     activeFocusOnTab: root.visible && root.enabled
+    Accessible.role: Accessible.ComboBox
+    Accessible.name: root.label
+    Accessible.expandable: true
+    Accessible.expanded: menu.expanded
+    Accessible.onPressAction: if (root.enabled) menu.expanded = !menu.expanded
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
@@ -166,6 +171,7 @@ Item {
         id: menu
 
         attachTo: expandBtn
+        focusOwner: root
         options: root.options
         activeValue: root.value
         onSelected: value => root.selected(value)

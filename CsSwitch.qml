@@ -23,6 +23,9 @@ Item {
     height: implicitHeight
     opacity: root.enabled ? 1 : 0.38
     activeFocusOnTab: true
+    Accessible.role: Accessible.CheckBox
+    Accessible.checked: root.checked
+    Accessible.onPressAction: root.toggle()
 
     onCheckedChanged: {
         if (root.animate)

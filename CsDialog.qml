@@ -33,7 +33,22 @@ Item {
             root.parent = root.Window.window.contentItem;
     }
     Component.onCompleted: attachOverlay()
-    onOpenChanged: if (open) attachOverlay()
+    onOpenChanged: {
+        if (open) {
+            attachOverlay();
+            Qt.callLater(() => closeButton.forceActiveFocus());
+        }
+    }
+
+    focus: open
+    Accessible.role: Accessible.Dialog
+    Accessible.name: root.title
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            root.closed();
+            event.accepted = true;
+        }
+    }
 
     Rectangle {
         anchors.fill: parent

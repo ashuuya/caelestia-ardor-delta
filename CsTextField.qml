@@ -23,6 +23,12 @@ Rectangle {
     signal edited()
     signal editingFinished()
 
+    activeFocusOnTab: !root.readOnly
+    Accessible.role: Accessible.EditableText
+    Accessible.name: root.placeholder
+    Accessible.onPressAction: if (!root.readOnly) input.forceActiveFocus()
+    onActiveFocusChanged: if (activeFocus && !input.activeFocus) input.forceActiveFocus()
+
     implicitHeight: Tokens.padding.extraLarge * 2
     implicitWidth: Tokens.font.body.medium.pointSize * 24
     radius: Tokens.rounding.small
