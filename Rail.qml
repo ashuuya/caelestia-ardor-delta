@@ -5,7 +5,6 @@
 import QtQuick
 pragma ComponentBehavior: Bound
 import QtQuick.Layouts
-import Quickshell
 import Caelestia.Config
 
 Item {

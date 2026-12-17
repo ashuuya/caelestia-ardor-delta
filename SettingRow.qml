@@ -21,7 +21,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitWidth: Tokens.font.body.medium.pointSize * 24
     implicitHeight: layout.implicitHeight + Tokens.padding.medium * 2
-    color: root.divided ? "transparent" : Colours.layer(Colours.colours.surfaceContainerHigh, 1)
+    color: root.divided ? "transparent" : Colours.layer(Colours.colours.surfaceContainer, 1)
     topLeftRadius: root.divided ? 0 : (stateLayer.pressed ? Tokens.rounding.large : (root.first ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall))
     topRightRadius: root.topLeftRadius
     bottomLeftRadius: root.divided ? 0 : (stateLayer.pressed ? Tokens.rounding.large : (root.last ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall))

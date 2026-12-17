@@ -15,7 +15,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: column.implicitHeight
     radius: Tokens.rounding.extraLarge
-    color: Colours.layer(Colours.colours.surfaceContainerLow, 1)
+    color: Colours.layer(Colours.colours.surfaceContainer, 1)
 
     ColumnLayout {
         id: column
