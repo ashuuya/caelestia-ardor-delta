@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(caelestia-ardor-delta VERSION 0.8.0 LANGUAGES CXX)
+project(caelestia-ardor-delta VERSION 0.8.1 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Network DBus)

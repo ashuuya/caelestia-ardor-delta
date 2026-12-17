@@ -177,7 +177,22 @@ QString trRu(bool en, const char *text)
         {QStringLiteral("Низкий заряд мыши"), QStringLiteral("Low mouse battery")},
         {QStringLiteral("Подключите кабель USB-C."), QStringLiteral("Connect the USB-C cable.")},
         {QStringLiteral("Сон 2.4G"), QStringLiteral("Asleep 2.4G")},
-        {QStringLiteral("Нет связи"), QStringLiteral("Disconnected")}
+        {QStringLiteral("Нет связи"), QStringLiteral("Disconnected")},
+        {QStringLiteral("мВ"), QStringLiteral("mV")},
+        {QStringLiteral("Вкл"), QStringLiteral("On")},
+        {QStringLiteral("0.7 мм"), QStringLiteral("0.7 mm")},
+        {QStringLiteral("1.0 мм"), QStringLiteral("1.0 mm")},
+        {QStringLiteral("2.0 мм"), QStringLiteral("2.0 mm")},
+        {QStringLiteral("Мышь и ресивер отключены"), QStringLiteral("Mouse and receiver disconnected")},
+        {QStringLiteral("Нет прав доступа к /dev/hidraw*"), QStringLiteral("No access to /dev/hidraw*")},
+        {QStringLiteral("Нет прав на hidraw"), QStringLiteral("No permission on hidraw")},
+        {QStringLiteral("Проверьте udev-правило"), QStringLiteral("Check the udev rule")},
+        {QStringLiteral("Устройство отключено"), QStringLiteral("Device disconnected")},
+        {QStringLiteral("Мышь в режиме сна (сдвиньте для чтения)"), QStringLiteral("Mouse is asleep (move it to read)")},
+        {QStringLiteral("Производительность"), QStringLiteral("Performance")},
+        {QStringLiteral("Режим индикатора"), QStringLiteral("Indicator mode")},
+        {QStringLiteral("Яркость индикатора"), QStringLiteral("Indicator brightness")},
+        {QStringLiteral("Скорость дыхания"), QStringLiteral("Breathing speed")}
     };
     const QString key = QString::fromUtf8(text);
     return enMap.value(key, key);
@@ -495,6 +510,7 @@ private:
     bool m_warned10 = false;
     QMap<int, MenuNode> m_nodes;
     int m_nextId = 1;
+    QString m_lastErrorCode;
 
     static bool sendProperty(const QDBusMessage &msg, const QDBusConnection &conn, const QVariant &value)
     {
@@ -545,13 +561,35 @@ private:
 
     QString tooltipBody() const
     {
-        if (!m_connected && !m_asleep)
-            return trRu(m_en, "Нет связи");
-        if (m_asleep)
-            return trRu(m_en, "Сон 2.4G");
+        if (m_asleep) {
+            if (m_haveSnap && !m_snap.hidrawPath.isEmpty()) {
+                const int dpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
+                return labelRu(QStringLiteral("Сон 2.4G"))
+                    + QStringLiteral(" · ~%1% · %2 %3 · %4 DPI · %5 %6 · LOD %7")
+                          .arg(m_snap.batteryPercent)
+                          .arg(m_snap.batteryMv).arg(labelRu(QStringLiteral("мВ")))
+                          .arg(dpi)
+                          .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")))
+                          .arg(lodLabel(m_snap.lodCode));
+            }
+            return labelRu(QStringLiteral("Мышь в режиме сна (сдвиньте для чтения)"));
+        }
+        if (!m_connected) {
+            if (m_lastErrorCode == QStringLiteral("no_access"))
+                return labelRu(QStringLiteral("Нет прав доступа к /dev/hidraw*"));
+            return labelRu(QStringLiteral("Мышь и ресивер отключены"));
+        }
         const int dpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
-        return QStringLiteral("%1% · %2 DPI · %3 ").arg(m_snap.batteryPercent).arg(dpi).arg(m_snap.reportRate)
-            + trRu(m_en, "Гц") + QStringLiteral(" · ") + m_snap.firmware;
+        const bool wired = (m_snap.usbPid == 0xF515 || m_snap.usbPid == 0xF5F6) || m_snap.deviceType == 2 || m_snap.deviceType == 3;
+        const QString channel = wired ? QStringLiteral("USB") : QStringLiteral("2.4G");
+        return QStringLiteral("%1 · %2% · %3 %4 · %5 DPI (%6/%7) · %8 %9 · LOD %10 · Sync %11 · %12")
+            .arg(channel).arg(m_snap.batteryPercent)
+            .arg(m_snap.batteryMv).arg(labelRu(QStringLiteral("мВ")))
+            .arg(dpi).arg(m_snap.currentDpiStage + 1).arg(m_snap.maxDpiStages)
+            .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")))
+            .arg(lodLabel(m_snap.lodCode))
+            .arg(labelRu(m_snap.motionSync ? QStringLiteral("Вкл") : QStringLiteral("Выкл")))
+            .arg(m_snap.firmware);
     }
 
     QString labelRu(const QString &ru) const
@@ -646,65 +684,104 @@ private:
         }
     }
 
+    QString lodLabel(int code) const
+    {
+        switch (code) {
+        case 1: return labelRu(QStringLiteral("1.0 мм"));
+        case 2: return labelRu(QStringLiteral("2.0 мм"));
+        default: return labelRu(QStringLiteral("0.7 мм"));
+        }
+    }
+
+    static QString rateShort(int hz)
+    {
+        switch (hz) {
+        case 1000: return QStringLiteral("1K");
+        case 2000: return QStringLiteral("2K");
+        case 4000: return QStringLiteral("4K");
+        case 8000: return QStringLiteral("8K");
+        default: return QString::number(hz);
+        }
+    }
+
     void rebuild()
     {
         m_nodes.clear();
         m_nextId = 1;
         m_nodes[0] = MenuNode{0, {}, true, {}, {}, false, {}, 0, {}};
         const int activeDpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
-        QString statusLine1;
-        QString statusLine2;
-        if (m_asleep) {
-            statusLine1 = labelRu(QStringLiteral("Сон 2.4G"));
-            statusLine2 = labelRu(QStringLiteral("Сдвиньте мышь"));
-        } else if (!m_connected) {
-            statusLine1 = labelRu(QStringLiteral("Нет связи"));
-            statusLine2 = labelRu(QStringLiteral("Подключите USB"));
+        const auto addSeparator = [this]() {
+            addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
+        };
+        const auto addOpenQuit = [this]() {
+            addChild(0, MenuNode{0, labelRu(QStringLiteral("Открыть софт Ardor Delta")), true, {}, {}, false, QStringLiteral("open_gui"), 0, {}});
+            addChild(0, MenuNode{0, labelRu(QStringLiteral("Завершить агент трея")), true, {}, {}, false, QStringLiteral("quit"), 0, {}});
+        };
+
+        if (!m_connected && !m_asleep) {
+            if (m_lastErrorCode == QStringLiteral("no_access")) {
+                addChild(0, MenuNode{0, labelRu(QStringLiteral("Нет прав на hidraw")), false, {}, {}, false, {}, 0, {}});
+                addChild(0, MenuNode{0, labelRu(QStringLiteral("Проверьте udev-правило")), false, {}, {}, false, {}, 0, {}});
+            } else {
+                addChild(0, MenuNode{0, labelRu(QStringLiteral("Устройство отключено")), false, {}, {}, false, {}, 0, {}});
+            }
+            addSeparator();
+            addOpenQuit();
+        } else if (m_asleep) {
+            if (m_haveSnap && !m_snap.hidrawPath.isEmpty()) {
+                addChild(0, MenuNode{0, labelRu(QStringLiteral("Сон 2.4G")) + QStringLiteral(" · ~%1%").arg(m_snap.batteryPercent), false, {}, {}, false, {}, 0, {}});
+                addChild(0, MenuNode{0, QStringLiteral("%1 DPI · %2 %3 · LOD %4").arg(activeDpi).arg(rateShort(m_snap.reportRate)).arg(labelRu(QStringLiteral("Гц"))).arg(lodLabel(m_snap.lodCode)), false, {}, {}, false, {}, 0, {}});
+                addSeparator();
+                const bool cacheReady = !m_busy;
+                const int dpiMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Ступень DPI")), cacheReady, {}, {}, false, {}, 0, {}});
+                for (int i = 0; i < m_snap.maxDpiStages; ++i)
+                    addChild(dpiMenu, MenuNode{0, QStringLiteral("%1 DPI").arg(m_snap.dpiStages.value(i, 0)), true, {}, QStringLiteral("radio"), m_snap.currentDpiStage == i, QStringLiteral("stage"), i, {}});
+                const int rateMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Частота опроса")), cacheReady, {}, {}, false, {}, 0, {}});
+                for (int rate : {125, 250, 500, 1000, 2000, 4000, 8000})
+                    addChild(rateMenu, MenuNode{0, rateShort(rate) + QStringLiteral(" ") + labelRu(QStringLiteral("Гц")), true, {}, QStringLiteral("radio"), m_snap.reportRate == rate, QStringLiteral("rate"), rate, {}});
+                addSeparator();
+            } else {
+                addChild(0, MenuNode{0, labelRu(QStringLiteral("Сон 2.4G")), false, {}, {}, false, {}, 0, {}});
+                addChild(0, MenuNode{0, labelRu(QStringLiteral("Сдвиньте мышь")), false, {}, {}, false, {}, 0, {}});
+                addSeparator();
+            }
+            addOpenQuit();
         } else {
-            const QString channel = ((m_snap.usbPid == 0xF515 || m_snap.usbPid == 0xF5F6) || m_snap.deviceType == 2 || m_snap.deviceType == 3)
-                ? QStringLiteral("USB") : labelRu(QStringLiteral("2.4 ГГц"));
-            statusLine1 = QStringLiteral("%1 · %2%%3 · %4 %5")
-                .arg(channel).arg(m_snap.batteryPercent)
-                .arg(m_snap.batteryCharging ? QStringLiteral(" ⚡") : QString())
-                .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")));
-            statusLine2 = QStringLiteral("%1 %2 · %3 DPI")
-                .arg(labelRu(QStringLiteral("Сон"))).arg(sleepDurationLabel(m_snap.sleepCode))
-                .arg(activeDpi);
-        }
-        // One menu item per line: TrayMenu.qml elides a multiline label poorly.
-        addChild(0, MenuNode{0, statusLine1, false, {}, {}, false, {}, 0, {}});
-        addChild(0, MenuNode{0, statusLine2, false, {}, {}, false, {}, 0, {}});
-        addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
+            const bool wired = (m_snap.usbPid == 0xF515 || m_snap.usbPid == 0xF5F6) || m_snap.deviceType == 2 || m_snap.deviceType == 3;
+            const QString channel = wired ? QStringLiteral("USB") : labelRu(QStringLiteral("2.4 ГГц"));
+            addChild(0, MenuNode{0, QStringLiteral("%1 · %2%%3 · %4 %5")
+                    .arg(channel).arg(m_snap.batteryPercent)
+                    .arg(m_snap.batteryCharging ? QStringLiteral(" ⚡") : QString())
+                    .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц"))), false, {}, {}, false, {}, 0, {}});
+            addChild(0, MenuNode{0, QStringLiteral("%1 DPI · %2 %3 · LOD %4")
+                    .arg(activeDpi).arg(rateShort(m_snap.reportRate)).arg(labelRu(QStringLiteral("Гц"))).arg(lodLabel(m_snap.lodCode)), false, {}, {}, false, {}, 0, {}});
+            addSeparator();
 
-        const bool ready = m_connected && !m_asleep && !m_busy;
-        const int dpiMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Ступень DPI")), ready, {}, {}, false, {}, 0, {}});
-        for (int i = 0; i < m_snap.maxDpiStages; ++i) {
-            const int dpi = m_snap.dpiStages.value(i, 0);
-            addChild(dpiMenu, MenuNode{0, QStringLiteral("%1 DPI").arg(dpi), true, {}, QStringLiteral("radio"), m_snap.currentDpiStage == i, QStringLiteral("stage"), i, {}});
-        }
-        const int rateMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Частота опроса")), ready, {}, {}, false, {}, 0, {}});
-        for (int rate : {125, 250, 500, 1000, 2000, 4000, 8000}) {
-            const QString label = rate >= 1000 ? QStringLiteral("%1K").arg(rate / 1000) : QString::number(rate);
-            addChild(rateMenu, MenuNode{0, label + QStringLiteral(" ") + labelRu(QStringLiteral("Гц")), true, {}, QStringLiteral("radio"), m_snap.reportRate == rate, QStringLiteral("rate"), rate, {}});
-        }
-        const int perfMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Пиковый режим")), ready, {}, {}, false, {}, 0, {}});
-        addChild(perfMenu, MenuNode{0, labelRu(QStringLiteral("Пиковый режим")), true, {}, QStringLiteral("check"), m_snap.perfState, QStringLiteral("perf"), 1, {}});
-        addChild(perfMenu, MenuNode{0, labelRu(QStringLiteral("Фиксация 20 000 FPS (Turbo Scan)")), true, {}, QStringLiteral("check"), m_snap.turbo20k, QStringLiteral("turbo"), 1, {}});
+            const bool ready = m_connected && !m_asleep && !m_busy;
+            const int dpiMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Ступень DPI")), ready, {}, {}, false, {}, 0, {}});
+            for (int i = 0; i < m_snap.maxDpiStages; ++i)
+                addChild(dpiMenu, MenuNode{0, QStringLiteral("%1 DPI").arg(m_snap.dpiStages.value(i, 0)), true, {}, QStringLiteral("radio"), m_snap.currentDpiStage == i, QStringLiteral("stage"), i, {}});
+            const int rateMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Частота опроса")), ready, {}, {}, false, {}, 0, {}});
+            for (int rate : {125, 250, 500, 1000, 2000, 4000, 8000})
+                addChild(rateMenu, MenuNode{0, rateShort(rate) + QStringLiteral(" ") + labelRu(QStringLiteral("Гц")), true, {}, QStringLiteral("radio"), m_snap.reportRate == rate, QStringLiteral("rate"), rate, {}});
 
-        const int ledMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Световой индикатор")), ready, {}, {}, false, {}, 0, {}});
-        addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Выкл")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 0, QStringLiteral("light_mode"), 0, {}});
-        addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Постоянно")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 1, QStringLiteral("light_mode"), 1, {}});
-        addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Дыхание")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 2, QStringLiteral("light_mode"), 2, {}});
-        const int brightMenu = addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Яркость")), m_snap.lightMode == 1, {}, {}, false, {}, 0, {}});
-        for (int i = 1; i <= 5; ++i)
-            addChild(brightMenu, MenuNode{0, QString::number(i), true, {}, QStringLiteral("radio"), m_snap.lightBrightness == i, QStringLiteral("light_bright"), i, {}});
-        const int speedMenu = addChild(ledMenu, MenuNode{0, labelRu(QStringLiteral("Скорость")), m_snap.lightMode == 2, {}, {}, false, {}, 0, {}});
-        for (int i = 1; i <= 5; ++i)
-            addChild(speedMenu, MenuNode{0, QString::number(i), true, {}, QStringLiteral("radio"), m_snap.lightSpeed == i, QStringLiteral("light_speed"), i, {}});
+            const int perfMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Производительность")), ready, {}, {}, false, {}, 0, {}});
+            addChild(perfMenu, MenuNode{0, labelRu(QStringLiteral("Highest Performance")), true, {}, QStringLiteral("check"), m_snap.perfState, QStringLiteral("perf"), 1, {}});
+            addChild(perfMenu, MenuNode{0, labelRu(QStringLiteral("Turbo Scan 20K FPS")), true, {}, QStringLiteral("check"), m_snap.turbo20k, QStringLiteral("turbo"), 1, {}});
 
-        addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
-        addChild(0, MenuNode{0, labelRu(QStringLiteral("Открыть софт Ardor Delta")), true, {}, {}, false, QStringLiteral("open_gui"), 0, {}});
-        addChild(0, MenuNode{0, labelRu(QStringLiteral("Завершить агент трея")), true, {}, {}, false, QStringLiteral("quit"), 0, {}});
+            const int ledModeMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Режим индикатора")), ready, {}, {}, false, {}, 0, {}});
+            addChild(ledModeMenu, MenuNode{0, labelRu(QStringLiteral("Выкл")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 0, QStringLiteral("light_mode"), 0, {}});
+            addChild(ledModeMenu, MenuNode{0, labelRu(QStringLiteral("Постоянно")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 1, QStringLiteral("light_mode"), 1, {}});
+            addChild(ledModeMenu, MenuNode{0, labelRu(QStringLiteral("Дыхание")), true, {}, QStringLiteral("radio"), m_snap.lightMode == 2, QStringLiteral("light_mode"), 2, {}});
+            const int brightMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Яркость индикатора")), ready && m_snap.lightMode == 1, {}, {}, false, {}, 0, {}});
+            for (int i = 1; i <= 5; ++i)
+                addChild(brightMenu, MenuNode{0, QStringLiteral("%1/5").arg(i), true, {}, QStringLiteral("radio"), m_snap.lightBrightness == i, QStringLiteral("light_bright"), i, {}});
+            const int speedMenu = addChild(0, MenuNode{0, labelRu(QStringLiteral("Скорость дыхания")), ready && m_snap.lightMode == 2, {}, {}, false, {}, 0, {}});
+            for (int i = 1; i <= 5; ++i)
+                addChild(speedMenu, MenuNode{0, QStringLiteral("%1/5").arg(i), true, {}, QStringLiteral("radio"), m_snap.lightSpeed == i, QStringLiteral("light_speed"), i, {}});
+            addSeparator();
+            addOpenQuit();
+        }
 
         const QString nextIcon = selectIcon();
         const bool iconChanged = nextIcon != m_iconName;
@@ -719,11 +796,12 @@ private:
         }
     }
 
-
     QString selectIcon() const
     {
         if (m_syncing)
             return QStringLiteral("ardor-delta-sync.svg");
+        if (!m_connected && !m_asleep && m_lastErrorCode == QStringLiteral("no_access"))
+            return QStringLiteral("ardor-delta-low.svg");
         if (!m_connected || m_asleep)
             return QStringLiteral("ardor-delta-sleep.svg");
         if (m_snap.batteryCharging || m_snap.deviceType == 2 || m_snap.deviceType == 3)
@@ -768,6 +846,7 @@ private:
         m_haveSnap = true;
         m_connected = true;
         m_asleep = false;
+        m_lastErrorCode.clear();
         evaluateBattery();
         rebuild();
     }
@@ -861,11 +940,13 @@ private:
             m_haveSnap = true;
             m_connected = true;
             m_asleep = false;
+            m_lastErrorCode.clear();
             m_lastAwakeMono = m_clock.elapsed();
             writeTrayIpcSnapshot(m_snap);
             evaluateBattery();
         } else {
             m_connected = false;
+            m_lastErrorCode = e.code;
             m_asleep = e.code == QStringLiteral("asleep");
             if (manual && e.code == QStringLiteral("asleep"))
                 notify(labelRu(QStringLiteral("Мышь в режиме сна")), labelRu(QStringLiteral("Слегка сдвиньте мышь и повторите обновление.")), false);
