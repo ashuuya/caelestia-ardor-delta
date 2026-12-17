@@ -350,6 +350,7 @@ public:
             }
             if (iface == QStringLiteral("com.canonical.dbusmenu")) {
                 if (member == QStringLiteral("GetLayout")) {
+                    queuePoll();
                     const int parent = message.arguments().value(0).toInt();
                     const int depth = message.arguments().value(1).toInt();
                     const QDBusArgument entry = layoutEntry(parent, depth);
@@ -393,8 +394,10 @@ public:
                     b.endArray();
                     return connection.send(message.createReply(QVariantList{QVariant::fromValue(answers), QVariant::fromValue(answers)}));
                 }
-                if (member == QStringLiteral("AboutToShow"))
+                if (member == QStringLiteral("AboutToShow")) {
+                    queuePoll();
                     return connection.send(message.createReply(QVariantList{false}));
+                }
             }
             return true;
         }
@@ -443,6 +446,7 @@ private:
     QString m_iconName;
     bool m_syncing = false;
     bool m_ueventForceFull = false;
+    bool m_pollQueued = false;
     Snapshot m_snap;
     bool m_haveSnap = false;
     bool m_asleep = false;
@@ -745,6 +749,17 @@ private:
         });
     }
 
+    void queuePoll()
+    {
+        if (m_busy || m_pollQueued)
+            return;
+        m_pollQueued = true;
+        QTimer::singleShot(0, this, [this]() {
+            m_pollQueued = false;
+            poll(false);
+        });
+    }
+
     void emitSignal(const QString &path, const QString &iface, const QString &name, const QVariantList &args)
     {
         if (!m_bus)
@@ -770,6 +785,7 @@ private:
             m_haveSnap = true;
             m_connected = true;
             m_asleep = false;
+            writeTrayIpcSnapshot(m_snap);
             evaluateBattery();
         } else {
             m_connected = false;

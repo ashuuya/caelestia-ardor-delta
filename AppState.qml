@@ -7,6 +7,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 Singleton {
     id: root
@@ -277,6 +278,54 @@ Singleton {
             root.draft = root.clone(result);
             root.toast(I18n.t("Заводские настройки восстановлены (обновлено полей: ") + (result.writes || 0) + ")");
         });
+    }
+
+
+    // The tray refreshes the device on a right-click; mirror its fresh
+    // snapshot into the window when it actually changed the device state.
+    FileView {
+        id: traySnapshot
+
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/" + Quickshell.env("UID")) + "/ardor-delta-tray/snapshot.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let snap;
+            try {
+                snap = JSON.parse(text());
+            } catch (e) {
+                return;
+            }
+            if (!snap || !snap.hidrawPath || !root.status || !root.status.hidrawPath)
+                return;
+            if (JSON.stringify(snap.dpiStages) === JSON.stringify(root.status.dpiStages)
+                    && JSON.stringify(snap.buttons) === JSON.stringify(root.status.buttons)
+                    && snap.hidrawPath === root.status.hidrawPath
+                    && snap.usbPid === root.status.usbPid
+                    && snap.deviceType === root.status.deviceType
+                    && snap.firmware === root.status.firmware
+                    && snap.batteryPercent === root.status.batteryPercent
+                    && snap.batteryCharging === root.status.batteryCharging
+                    && snap.batteryMv === root.status.batteryMv
+                    && snap.reportRate === root.status.reportRate
+                    && snap.maxDpiStages === root.status.maxDpiStages
+                    && snap.currentDpiStage === root.status.currentDpiStage
+                    && snap.lodCode === root.status.lodCode
+                    && snap.debounceMs === root.status.debounceMs
+                    && snap.motionSync === root.status.motionSync
+                    && snap.angleSnap === root.status.angleSnap
+                    && snap.ripple === root.status.ripple
+                    && snap.sleepCode === root.status.sleepCode
+                    && snap.sensorMode === root.status.sensorMode
+                    && snap.perfState === root.status.perfState
+                    && snap.perfTimeCode === root.status.perfTimeCode
+                    && snap.turbo20k === root.status.turbo20k
+                    && snap.lightMode === root.status.lightMode
+                    && snap.lightBrightness === root.status.lightBrightness
+                    && snap.lightSpeed === root.status.lightSpeed)
+                return;
+            root.refresh(true);
+        }
     }
 
     Timer {
