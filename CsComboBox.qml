@@ -13,9 +13,24 @@ Item {
     property var options: []
     property string value: ""
     property string placeholder: ""
+    property bool accepted: false
+    property bool _ready: false
     readonly property var current: root.options.find(o => o.value === root.value)
     readonly property string label: root.current ? root.current.text : root.placeholder
     signal selected(string value)
+
+    onValueChanged: {
+        if (root._ready) {
+            root.accepted = false;
+            Qt.callLater(() => root.accepted = true);
+        }
+    }
+
+    Component.onCompleted: {
+        root._ready = true;
+        root.accepted = false;
+        Qt.callLater(() => root.accepted = true);
+    }
 
     implicitWidth: buttons.implicitWidth
     implicitHeight: expandBtn.implicitHeight
@@ -78,7 +93,15 @@ Item {
                     text: root.label
                     color: root.enabled ? Colours.colours.onSecondaryContainer : Qt.alpha(Colours.colours.onSurface, 0.38)
                     font: Tokens.font.label.medium
+                    opacity: root.accepted ? 1 : 0
                     elide: Text.ElideRight
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Tokens.anim.durations.expressiveFastEffects
+                            easing: Tokens.anim.expressiveFastEffects
+                        }
+                    }
                 }
             }
         }

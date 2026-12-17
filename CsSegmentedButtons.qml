@@ -22,9 +22,22 @@ Item {
     // [{ value, text, icon }]
     property var options: []
     property string value: ""
+    property string shownValue: ""
+    property bool animate: false
     property int focusIndex: Math.max(0, root.options.findIndex(o => o.value === root.value))
 
     signal selected(string value)
+
+    onValueChanged: {
+        if (root.animate)
+            root.shownValue = root.value;
+    }
+
+    Component.onCompleted: {
+        root.shownValue = "";
+        root.animate = true;
+        Qt.callLater(() => root.shownValue = root.value);
+    }
 
     property bool fillWidth: true
     readonly property real segmentHeight: Tokens.padding.extraLarge + Tokens.padding.largeIncreased
@@ -79,7 +92,7 @@ Item {
                 required property var modelData
                 required property int index
 
-                readonly property bool current: root.value === segment.modelData.value
+                readonly property bool current: root.shownValue === segment.modelData.value
                 readonly property bool first: segment.index === 0
                 readonly property bool last: segment.index === root.count - 1
                 // Connected groups keep the outer ends round and the inner corners

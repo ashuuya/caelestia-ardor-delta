@@ -11,7 +11,8 @@ Item {
     id: root
 
     property bool checked: false
-    property bool shown: checked
+    property bool shown: false
+    property bool animate: false
     signal toggled(bool value)
 
     readonly property bool pressed: area.pressed
@@ -23,7 +24,16 @@ Item {
     opacity: root.enabled ? 1 : 0.38
     activeFocusOnTab: true
 
-    onCheckedChanged: root.shown = root.checked
+    onCheckedChanged: {
+        if (root.animate)
+            root.shown = root.checked;
+    }
+
+    Component.onCompleted: {
+        root.shown = false;
+        root.animate = true;
+        Qt.callLater(() => root.shown = root.checked);
+    }
 
     function toggle(): void {
         if (!root.enabled)
@@ -78,10 +88,25 @@ Item {
 
         CsIcon {
             anchors.centerIn: knob
-            visible: root.shown
+            opacity: root.shown ? 1 : 0
+            scale: root.shown ? 1 : 0.5
             text: "check"
             color: Colours.colours.primary
             fontStyle: Tokens.font.icon.small
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Tokens.anim.durations.expressiveFastEffects
+                    easing: Tokens.anim.expressiveFastEffects
+                }
+            }
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Tokens.anim.durations.expressiveFastEffects
+                    easing: Tokens.anim.expressiveFastEffects
+                }
+            }
         }
     }
 
