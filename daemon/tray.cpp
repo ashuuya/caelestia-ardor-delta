@@ -150,6 +150,8 @@ QString trRu(bool en, const char *text)
         {QStringLiteral("Сдвиньте мышь для чтения"), QStringLiteral("Move the mouse to read")},
         {QStringLiteral("Подключите кабель USB-C или 2.4G-приёмник"), QStringLiteral("Connect USB-C or the 2.4G receiver")},
         {QStringLiteral("Подключите USB или 2.4G-приёмник"), QStringLiteral("Connect USB or the 2.4G receiver")},
+        {QStringLiteral("Сдвиньте мышь"), QStringLiteral("Move mouse")},
+        {QStringLiteral("Подключите USB"), QStringLiteral("Connect USB")},
         {QStringLiteral("Открыть Ardor Delta"), QStringLiteral("Open Ardor Delta")},
         {QStringLiteral("Обновить статус"), QStringLiteral("Refresh status")},
         {QStringLiteral("Ступень DPI"), QStringLiteral("DPI stage")},
@@ -633,18 +635,18 @@ private:
         const int activeDpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
         QString status;
         if (m_asleep) {
-            status = labelRu(QStringLiteral("Сон 2.4G")) + QStringLiteral("\n") + labelRu(QStringLiteral("Сдвиньте мышь для чтения"));
+            status = labelRu(QStringLiteral("Сон 2.4G")) + QStringLiteral("\n") + labelRu(QStringLiteral("Сдвиньте мышь"));
         } else if (!m_connected) {
-            status = labelRu(QStringLiteral("Нет связи")) + QStringLiteral("\n") + labelRu(QStringLiteral("Подключите USB или 2.4G-приёмник"));
+            status = labelRu(QStringLiteral("Нет связи")) + QStringLiteral("\n") + labelRu(QStringLiteral("Подключите USB"));
         } else {
             const QString channel = ((m_snap.usbPid == 0xF515 || m_snap.usbPid == 0xF5F6) || m_snap.deviceType == 2 || m_snap.deviceType == 3)
                 ? QStringLiteral("USB") : labelRu(QStringLiteral("2.4 ГГц"));
-            status = QStringLiteral("%1 · %2%%3 · %4 %5\n%6 %7 · %8 DPI")
+            Q_UNUSED(activeDpi);
+            status = QStringLiteral("%1 · %2%%3 · %4 %5\n%6 %7")
                 .arg(channel).arg(m_snap.batteryPercent)
                 .arg(m_snap.batteryCharging ? QStringLiteral(" ⚡") : QString())
                 .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")))
-                .arg(labelRu(QStringLiteral("Сон"))).arg(sleepDurationLabel(m_snap.sleepCode))
-                .arg(activeDpi);
+                .arg(labelRu(QStringLiteral("Сон"))).arg(sleepDurationLabel(m_snap.sleepCode));
         }
         addChild(0, MenuNode{0, status, false, {}, {}, false, {}, 0, {}});
         addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
