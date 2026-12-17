@@ -641,22 +641,28 @@ private:
         m_nextId = 1;
         m_nodes[0] = MenuNode{0, {}, true, {}, {}, false, {}, 0, {}};
         const int activeDpi = m_snap.dpiStages.value(m_snap.currentDpiStage, 0);
-        QString status;
+        QString statusLine1;
+        QString statusLine2;
         if (m_asleep) {
-            status = labelRu(QStringLiteral("Сон 2.4G")) + QStringLiteral("\n") + labelRu(QStringLiteral("Сдвиньте мышь"));
+            statusLine1 = labelRu(QStringLiteral("Сон 2.4G"));
+            statusLine2 = labelRu(QStringLiteral("Сдвиньте мышь"));
         } else if (!m_connected) {
-            status = labelRu(QStringLiteral("Нет связи")) + QStringLiteral("\n") + labelRu(QStringLiteral("Подключите USB"));
+            statusLine1 = labelRu(QStringLiteral("Нет связи"));
+            statusLine2 = labelRu(QStringLiteral("Подключите USB"));
         } else {
             const QString channel = ((m_snap.usbPid == 0xF515 || m_snap.usbPid == 0xF5F6) || m_snap.deviceType == 2 || m_snap.deviceType == 3)
                 ? QStringLiteral("USB") : labelRu(QStringLiteral("2.4 ГГц"));
-            Q_UNUSED(activeDpi);
-            status = QStringLiteral("%1 · %2%%3 · %4 %5\n%6 %7")
+            statusLine1 = QStringLiteral("%1 · %2%%3 · %4 %5")
                 .arg(channel).arg(m_snap.batteryPercent)
                 .arg(m_snap.batteryCharging ? QStringLiteral(" ⚡") : QString())
-                .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")))
-                .arg(labelRu(QStringLiteral("Сон"))).arg(sleepDurationLabel(m_snap.sleepCode));
+                .arg(m_snap.reportRate).arg(labelRu(QStringLiteral("Гц")));
+            statusLine2 = QStringLiteral("%1 %2 · %3 DPI")
+                .arg(labelRu(QStringLiteral("Сон"))).arg(sleepDurationLabel(m_snap.sleepCode))
+                .arg(activeDpi);
         }
-        addChild(0, MenuNode{0, status, false, {}, {}, false, {}, 0, {}});
+        // One menu item per line: TrayMenu.qml elides a multiline label poorly.
+        addChild(0, MenuNode{0, statusLine1, false, {}, {}, false, {}, 0, {}});
+        addChild(0, MenuNode{0, statusLine2, false, {}, {}, false, {}, 0, {}});
         addChild(0, MenuNode{0, {}, true, QStringLiteral("separator"), {}, false, {}, 0, {}});
 
         const bool ready = m_connected && !m_asleep && !m_busy;
