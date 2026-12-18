@@ -171,8 +171,6 @@ QString trRu(bool en, const char *text)
         {QStringLiteral("Яркость"), QStringLiteral("Brightness")},
         {QStringLiteral("Скорость"), QStringLiteral("Speed")},
         {QStringLiteral("Завершить агент трея"), QStringLiteral("Quit tray agent")},
-        {QStringLiteral("Мышь в режиме сна"), QStringLiteral("Mouse is asleep")},
-        {QStringLiteral("Слегка сдвиньте мышь и повторите обновление."), QStringLiteral("Move the mouse slightly and retry.")},
         {QStringLiteral("Критический заряд мыши"), QStringLiteral("Critical mouse battery")},
         {QStringLiteral("Низкий заряд мыши"), QStringLiteral("Low mouse battery")},
         {QStringLiteral("Подключите кабель USB-C."), QStringLiteral("Connect the USB-C cable.")},
@@ -956,9 +954,7 @@ private:
             m_connected = false;
             m_lastErrorCode = e.code;
             m_asleep = e.code == QStringLiteral("asleep");
-            if (manual && e.code == QStringLiteral("asleep"))
-                notify(labelRu(QStringLiteral("Мышь в режиме сна")), labelRu(QStringLiteral("Слегка сдвиньте мышь и повторите обновление.")), false);
-            else if (!m_coldRetryDone && (e.code == QStringLiteral("asleep") || e.code == QStringLiteral("no_access"))) {
+            if (!m_coldRetryDone && (e.code == QStringLiteral("asleep") || e.code == QStringLiteral("no_access"))) {
                 m_coldRetryDone = true;
                 QTimer::singleShot(12000, this, [this]() { poll(false, !m_haveSnap); });
             }
