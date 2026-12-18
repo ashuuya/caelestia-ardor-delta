@@ -822,17 +822,23 @@ private:
     {
         const QString file = m_iconDir + QStringLiteral("/snapshot.json");
         QDir().mkpath(m_iconDir);
+        // Watch the directory too: QSaveFile replaces the inode, and an
+        // inotify watch on the old file alone can miss the next replacement.
+        if (QFileInfo::exists(m_iconDir))
+            m_watcher.addPath(m_iconDir);
         if (QFileInfo::exists(file))
             m_watcher.addPath(file);
-        QObject::connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this, file](const QString &) {
+        const auto touched = [this, file]() {
+            if (!m_watcher.directories().contains(m_iconDir) && QFileInfo::exists(m_iconDir))
+                m_watcher.addPath(m_iconDir);
             if (!m_watcher.files().contains(file) && QFileInfo::exists(file))
                 m_watcher.addPath(file);
-            if (m_ipcTimer.isActive())
-                return;
             m_ipcTimer.setSingleShot(true);
             m_ipcTimer.setInterval(80);
             m_ipcTimer.start();
-        });
+        };
+        QObject::connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [touched](const QString &) { touched(); });
+        QObject::connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [touched](const QString &) { touched(); });
         QObject::connect(&m_ipcTimer, &QTimer::timeout, this, [this]() { applyIpcSnapshot(); });
     }
 

@@ -748,7 +748,13 @@ bool snapshotFromJson(const QJsonObject &o, Snapshot &s)
     s.rawEeprom = QByteArray::fromHex(o.value(QStringLiteral("rawEeprom")).toString().toLatin1());
     if (s.rawEeprom.size() != 256)
         s.rawEeprom.clear();
-    return s.dpiStages.size() == 8 && s.buttons.size() == 6;
+    if (s.dpiStages.size() < DPI_MAX_STAGES_UI || s.dpiColors.size() != s.dpiStages.size() || s.buttons.size() != 6)
+        return false;
+    if (s.dpiStages.size() > DPI_MAX_STAGES_UI) {
+        s.dpiStages = s.dpiStages.mid(0, DPI_MAX_STAGES_UI);
+        s.dpiColors = s.dpiColors.mid(0, DPI_MAX_STAGES_UI);
+    }
+    return true;
 }
 
 Config configFromSnapshot(const Snapshot &s)
