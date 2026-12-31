@@ -186,7 +186,7 @@ PageScroll {
             label: I18n.t("Версия")
 
             Text {
-                text: I18n.appVersion || "—"
+                text: Version.version
                 color: Colours.colours.onSurfaceVariant
                 font: Tokens.font.body.small
             }

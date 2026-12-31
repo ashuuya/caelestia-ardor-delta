@@ -4,6 +4,7 @@ singleton AppState 1.0 AppState.qml
 singleton Colours 1.0 Colours.qml
 singleton DaemonClient 1.0 DaemonClient.qml
 singleton I18n 1.0 I18n.qml
+singleton Version 1.0 Version.qml
 CsDialog 1.0 CsDialog.qml
 CsLoadingIndicator 1.0 CsLoadingIndicator.qml
 CsButton 1.0 CsButton.qml
