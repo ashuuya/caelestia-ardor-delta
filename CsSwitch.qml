@@ -4,6 +4,7 @@
 // page; the thumb follows `shown` so a click never breaks the model binding.
 
 import QtQuick
+import QtQuick.Shapes
 pragma ComponentBehavior: Bound
 import Caelestia.Config
 
@@ -89,25 +90,103 @@ Item {
             }
         }
 
-        CsIcon {
-            anchors.centerIn: knob
-            opacity: root.shown ? 1 : 0
-            scale: root.shown ? 1 : 0.5
-            text: "check"
-            color: Colours.colours.primary
-            fontStyle: Tokens.font.icon.small
+        // Morphing check/X glyph, same geometry as Caelestia's StyledSwitch.
+        Shape {
+            id: icon
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Tokens.anim.durations.expressiveFastEffects
-                    easing: Tokens.anim.expressiveFastEffects
+            property point start1: {
+                if (root.pressed)
+                    return Qt.point(width * 0.2, height / 2);
+                if (root.shown)
+                    return Qt.point(width * 0.15, height / 2);
+                return Qt.point(width * 0.15, height * 0.15);
+            }
+            property point end1: {
+                if (root.pressed) {
+                    if (root.shown)
+                        return Qt.point(width * 0.4, height / 2);
+                    return Qt.point(width * 0.8, height / 2);
+                }
+                if (root.shown)
+                    return Qt.point(width * 0.4, height * 0.7);
+                return Qt.point(width * 0.85, height * 0.85);
+            }
+            property point start2: {
+                if (root.pressed) {
+                    if (root.shown)
+                        return Qt.point(width * 0.4, height / 2);
+                    return Qt.point(width * 0.2, height / 2);
+                }
+                if (root.shown)
+                    return Qt.point(width * 0.4, height * 0.7);
+                return Qt.point(width * 0.15, height * 0.85);
+            }
+            property point end2: {
+                if (root.pressed)
+                    return Qt.point(width * 0.8, height / 2);
+                if (root.shown)
+                    return Qt.point(width * 0.85, height * 0.2);
+                return Qt.point(width * 0.85, height * 0.15);
+            }
+
+            anchors.centerIn: knob
+            width: height
+            height: knob.height - Tokens.padding.medium
+            preferredRendererType: Shape.CurveRenderer
+            asynchronous: true
+
+            ShapePath {
+                strokeWidth: Tokens.font.body.large.pointSize * 0.15
+                strokeColor: root.shown ? Colours.colours.primary : Colours.colours.surfaceContainerHighest
+                fillColor: "transparent"
+                capStyle: Tokens.rounding.scale === 0 ? ShapePath.SquareCap : ShapePath.RoundCap
+
+                startX: icon.start1.x
+                startY: icon.start1.y
+
+                PathLine {
+                    x: icon.end1.x
+                    y: icon.end1.y
+                }
+                PathMove {
+                    x: icon.start2.x
+                    y: icon.start2.y
+                }
+                PathLine {
+                    x: icon.end2.x
+                    y: icon.end2.y
+                }
+
+                Behavior on strokeColor {
+                    ColorAnimation {
+                        duration: Tokens.anim.durations.expressiveFastEffects
+                        easing: Tokens.anim.expressiveFastEffects
+                    }
                 }
             }
 
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Tokens.anim.durations.expressiveFastEffects
-                    easing: Tokens.anim.expressiveFastEffects
+            Behavior on start1 {
+                PropertyAnimation {
+                    duration: Tokens.anim.durations.expressiveFastSpatial
+                    easing: Tokens.anim.expressiveFastSpatial
+                }
+            }
+            Behavior on end1 {
+                PropertyAnimation {
+                    duration: Tokens.anim.durations.expressiveFastSpatial
+                    easing: Tokens.anim.expressiveFastSpatial
+                }
+            }
+            Behavior on start2 {
+                PropertyAnimation {
+                    duration: Tokens.anim.durations.expressiveFastSpatial
+                    easing: Tokens.anim.expressiveFastSpatial
+                }
+            }
+            Behavior on end2 {
+                PropertyAnimation {
+                    duration: Tokens.anim.durations.expressiveFastSpatial
+                    easing: Tokens.anim.expressiveFastSpatial
                 }
             }
         }
