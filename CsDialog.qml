@@ -56,7 +56,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha("black", 0.45)
+        color: Qt.alpha(root.pal.light ? root.pal.colours.onSurface : root.pal.colours.surfaceContainerLowest, 0.45)
 
         MouseArea {
             anchors.fill: parent
