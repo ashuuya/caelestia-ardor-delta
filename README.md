@@ -4,7 +4,7 @@
 Caelestia: окно QML/Quickshell на палитре и токенах Caelestia, демон C++/Qt с
 доступом к hidraw, CLI через Unix-сокет.
 
-Текущая версия: 0.8.9.
+Текущая версия: 0.8.10.
 
 ## Сборка и установка
 
@@ -14,7 +14,7 @@ cmake --build build -j4
 cmake --install build
 ```
 
-Требуется сабмодуль `extern/caelestia-palette` (`./setup.sh`) и Qt 6
+Требуется системный QML-модуль `Caelestia.Palette` (пакет `caelestia-palette>=1.0.1`, который тянет `caelestia-shell>=2.7.0`) и Qt 6
 (`Core`, `Network`). Установка без root в `~/.local`:
 `caelestia-ardor-delta` и `caelestia-ardor-deltactl` в `bin`,
 `caelestia-ardor-deltad` в `bin`, QML в `share/caelestia-ardor-delta`.
